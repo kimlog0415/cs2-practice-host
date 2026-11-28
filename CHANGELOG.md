@@ -1,5 +1,19 @@
 # 변경 내역 / Changelog
 
+## 1.4.6 (2026-11-29)
+
+- 맵에 메모를 달 수 있습니다. 맵을 오른쪽 클릭해 「메모 달기」를 고르면 맵 그림 위에 보입니다.
+- 맵 이름이나 메모로 찾고, 폭탄 지점 수·인질 같은 종류로 거를 수 있습니다.
+- 별·종류·메모를 파일로 내보내 다른 PC에서 가져올 수 있습니다.
+
+---
+
+- You can add a note to a map. Right-click a map and choose "Add note"; it shows on the map picture.
+- Find maps by name or note, and filter by type such as bomb sites or hostage.
+- Export your stars, types and notes to a file and import them on another PC.
+
+---
+
 ## 1.4.5 (2026-11-25)
 
 - 새 판 알림에서 「받으러 가기」를 누르면 앱이 닫혀, 받은 파일로 바로 덮을 수 있습니다.
