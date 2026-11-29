@@ -35,6 +35,9 @@ namespace CS2PracticeHost
             Report.Is("끝난 안내는 안 붙는다", workshop.Contains("지난 안내"), false);
             Report.Is("아직 안 된 안내는 안 붙는다", workshop.Contains("앞으로 안내"), false);
             Report.Is("모르는 조건은 안 붙는다(옛 판 보호)", Notices.For("casual", true).Contains("모르는 조건"), false);
+            Notices.Use("[{\"when\":\" Wingman \",\"ko\":\"대소문자 안내\"}]");
+            Report.Has("모드 키는 대소문자·공백 상관없이", Notices.For("wingman", false), "대소문자 안내");
+            Notices.Use(Sample);
 
             Strings.Init("en");
             string en = Notices.For("casual", true);

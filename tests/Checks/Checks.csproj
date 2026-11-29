@@ -28,6 +28,8 @@
     <Compile Include="..\..\MainForm.cs" />
     <Compile Include="..\..\MapTiles.cs" />
     <Compile Include="..\..\Native.cs" />
+    <Compile Include="..\..\Net.cs" />
+    <Compile Include="..\..\Vpk.cs" />
     <Compile Include="..\..\Notices.cs" />
     <Compile Include="..\..\Theme.cs" />
     <Compile Include="..\..\Settings.cs" />

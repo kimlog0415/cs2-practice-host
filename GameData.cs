@@ -137,7 +137,8 @@ namespace CS2PracticeHost
             new GameMap("cs_italy", "이탈리아", "Italy"),
         };
 
-        private static readonly GameMap[] RetakeMaps = ClassicMaps.Take(11).ToArray();
+        // 탈환은 폭탄 맵만 — 목록 순서(앞 열한 개)로 잘랐더니 맵을 끼우면 틀어진다(2026-11-30 코드 점검)
+        private static readonly GameMap[] RetakeMaps = ClassicMaps.Where(m => m.Id.StartsWith("de_")).ToArray();
 
         /// <summary>
         /// 윙맨(2대2) 전용 맵. 밸브 맵 다섯(코블은 2026-11-17에 더해졌다)은 폭탄 자리를 하나로 줄인 판이라 파일은 기본 맵과 같고,
@@ -171,13 +172,13 @@ namespace CS2PracticeHost
 
         public static readonly GameMode[] Modes =
         {
-            new GameMode { Key = "casual",      Ko = "캐주얼",      En = "Casual",      Type = 0, Mode = 0, Cfg = "casual",         Maps = ClassicMaps, WorkshopTag = "Classic" },
-            new GameMode { Key = "competitive", Ko = "경쟁",        En = "Competitive", Type = 0, Mode = 1, Cfg = "competitive",    Maps = ClassicMaps, WorkshopTag = "Classic" },
-            new GameMode { Key = "wingman",     Ko = "윙맨",        En = "Wingman",     Type = 0, Mode = 2, Cfg = "competitive2v2", Maps = WingmanMaps, WorkshopTag = "Wingman" },
-            new GameMode { Key = "rush",        Ko = "러시",        En = "Rush",        Type = 0, Mode = 6, Cfg = null,             Maps = RushMaps },
-            new GameMode { Key = "deathmatch",  Ko = "데스매치",    En = "Deathmatch",  Type = 1, Mode = 2, Cfg = "deathmatch",     Maps = ClassicMaps, WorkshopTag = "Deathmatch" },
-            new GameMode { Key = "armsrace",    Ko = "무기 레이스", En = "Arms Race",   Type = 1, Mode = 0, Cfg = "armsrace",       Maps = ArmsMaps, WorkshopTag = "Armsrace" },
-            new GameMode { Key = "retake",      Ko = "탈환",        En = "Retakes",     Type = 0, Mode = 5, Cfg = null,             Maps = RetakeMaps },
+            new GameMode { Key = ModeKey.Casual,      Ko = "캐주얼",      En = "Casual",      Type = 0, Mode = 0, Cfg = "casual",         Maps = ClassicMaps, WorkshopTag = "Classic" },
+            new GameMode { Key = ModeKey.Competitive, Ko = "경쟁",        En = "Competitive", Type = 0, Mode = 1, Cfg = "competitive",    Maps = ClassicMaps, WorkshopTag = "Classic" },
+            new GameMode { Key = ModeKey.Wingman,     Ko = "윙맨",        En = "Wingman",     Type = 0, Mode = 2, Cfg = "competitive2v2", Maps = WingmanMaps, WorkshopTag = "Wingman" },
+            new GameMode { Key = ModeKey.Rush,        Ko = "러시",        En = "Rush",        Type = 0, Mode = 6, Cfg = null,             Maps = RushMaps },
+            new GameMode { Key = ModeKey.Deathmatch,  Ko = "데스매치",    En = "Deathmatch",  Type = 1, Mode = 2, Cfg = "deathmatch",     Maps = ClassicMaps, WorkshopTag = "Deathmatch" },
+            new GameMode { Key = ModeKey.ArmsRace,    Ko = "무기 레이스", En = "Arms Race",   Type = 1, Mode = 0, Cfg = "armsrace",       Maps = ArmsMaps, WorkshopTag = "Armsrace" },
+            new GameMode { Key = ModeKey.Retake,      Ko = "탈환",        En = "Retakes",     Type = 0, Mode = 5, Cfg = null,             Maps = RetakeMaps },
         };
 
         /// <summary>
@@ -204,6 +205,15 @@ namespace CS2PracticeHost
             new Choice<string>("테러리스트 팀만", "Terrorists only", "t"),
             new Choice<string>("대테러 팀만", "Counter-Terrorists only", "ct"),
         };
+
+        /// <summary>처음 켰을 때·고른 맵이 없을 때 고르는 맵.</summary>
+        public const string DefaultMap = "de_dust2";
+
+        /// <summary>
+        /// 봇 수 칸의 자리 → 실제 봇 수. 0번은 「게임 기본값」이라 -1, 1번부터 0명·1명…
+        /// 자리를 수로 바꾸는 셈이 cfg 쓰기와 안내 문구 두 군데에 따로 있었다(2026-11-30 코드 점검).
+        /// </summary>
+        public static int BotQuota(int index) { return index - 1; }
 
         public static IEnumerable<string> BotCounts
         {
@@ -237,5 +247,19 @@ namespace CS2PracticeHost
             return Array.FindIndex(BotTeams,
                 t => t.Value == saved || t.Ko == saved || t.En == saved);
         }
+    }
+
+    /// <summary>
+    /// 모드 키. 설정 파일·사이트 목록(maps.json)·안내문(notices.json)에 이 글자 그대로 쓰인다 — 바꾸면 그쪽이 다 어긋난다.
+    /// </summary>
+    internal static class ModeKey
+    {
+        public const string Casual = "casual";
+        public const string Competitive = "competitive";
+        public const string Wingman = "wingman";
+        public const string Rush = "rush";
+        public const string Deathmatch = "deathmatch";
+        public const string ArmsRace = "armsrace";
+        public const string Retake = "retake";
     }
 }

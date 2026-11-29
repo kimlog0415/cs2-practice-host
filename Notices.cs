@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
@@ -16,7 +15,7 @@ namespace CS2PracticeHost
     /// </summary>
     internal static class Notices
     {
-        private const string Url = "https://cs2.logstone.net/notices.json";
+        private static readonly SavedCopy Copy = new SavedCopy("notices.json");
 
         // 상태 칸은 몇 줄밖에 없다 — 사이트가 실수로 길게 적어도 칸이 넘치지 않게 자른다
         private const int MaxShown = 2;
@@ -30,23 +29,13 @@ namespace CS2PracticeHost
         /// </summary>
         public static bool Fetch()
         {
-            string json = Download();
-            if (json == null) return false;
-
+            // 인터넷이 없거나 사이트가 답하지 않는 것은 앱을 못 쓸 이유가 아니다
+            string json = Http.GetString(Links.Notices, 5000);
             Notice[] parsed = Parse(json);
-            if (parsed == null) return false;   // 깨진 파일로 받아 둔 것을 덮지 않는다
+            if (parsed == null) return false;   // 못 받았거나 깨진 파일로 받아 둔 것을 덮지 않는다
+            if (!Copy.Replace(json)) return false;
 
-            string before = Saved();
-            if (before == json) return false;
-
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-                File.WriteAllText(FilePath, json, Encoding.UTF8);
-            }
-            catch (Exception) { }   // 못 적어도 이번 실행에는 쓴다
-
-            _all = parsed;
+            _all = parsed;   // 배열을 통째로 바꿔 끼운다 — 화면은 옛것이든 새것이든 온전한 것을 읽는다
             return true;
         }
 
@@ -56,7 +45,7 @@ namespace CS2PracticeHost
         /// </summary>
         public static string For(string modeKey, bool workshop)
         {
-            if (_all == null) _all = Parse(Saved()) ?? new Notice[0];
+            if (_all == null) _all = Parse(Copy.Read()) ?? new Notice[0];
 
             DateTime today = DateTime.Today;
             var lines = _all
@@ -87,14 +76,16 @@ namespace CS2PracticeHost
 
         private static bool Matches(string when, string modeKey, bool workshop)
         {
-            switch ((when ?? "").Trim().ToLowerInvariant())
+            string key = (when ?? "").Trim().ToLowerInvariant();
+            switch (key)
             {
                 case "always": return true;
                 case "workshop": return workshop;
                 case "builtin": return !workshop;
                 default:
-                    // 모드 키 하나(wingman 등)도 받는다
-                    return GameData.Modes.Any(m => m.Key == when) && when == modeKey;
+                    // 모드 키 하나(wingman 등)도 받는다. 위와 같이 다듬은 값으로 본다 — 「Wingman」·「 wingman」이
+                    // 안 맞던 것을 고쳤다(2026-11-30 코드 점검)
+                    return GameData.Modes.Any(m => m.Key == key) && key == modeKey;
             }
         }
 
@@ -127,40 +118,6 @@ namespace CS2PracticeHost
             if (text == null) return "";
             string one = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
             return one.Length > MaxLength ? one.Substring(0, MaxLength - 1) + "…" : one;
-        }
-
-        private static string Download()
-        {
-            try
-            {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                var request = (HttpWebRequest)WebRequest.Create(Url);
-                request.UserAgent = "CS2PracticeHost";
-                request.Timeout = 5000;
-                request.ReadWriteTimeout = 5000;
-                using (WebResponse response = request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                    return reader.ReadToEnd();
-            }
-            catch (Exception)
-            {
-                // 인터넷이 없거나 사이트가 답하지 않는 것은 앱을 못 쓸 이유가 아니다
-                return null;
-            }
-        }
-
-        private static string Saved()
-        {
-            try { return File.Exists(FilePath) ? File.ReadAllText(FilePath, Encoding.UTF8) : null; }
-            catch (Exception) { return null; }
-        }
-
-        private static string FilePath
-        {
-            get
-            {
-                return Path.Combine(AppFolder.Dir, "notices.json");
-            }
         }
 
         private static readonly DataContractJsonSerializer Serializer =

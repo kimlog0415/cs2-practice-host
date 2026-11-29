@@ -30,6 +30,15 @@ namespace CS2PracticeHost
         public static readonly Color BlueSoft = Color.FromArgb(142, 190, 232);
         public static readonly Color BlueFill = Color.FromArgb(30, 61, 92);   // 고른 왼쪽 탭 (#1E3D5C)
         public static readonly Color LinkFill = Color.FromArgb(23, 50, 75);   // 링크 버튼 (#17324B)
+        public static readonly Color TabBack = Color.FromArgb(18, 36, 55);    // 모드 탭 바탕 (#122437)
+
+        // 머리 오른쪽 상태 띠 — 꺼짐(회청) / 로그 없음(호박) / 서버 열림(초록). 「서버 없음」은 LinkFill·BlueSoft
+        public static readonly Color BannerOffBack = Color.FromArgb(23, 41, 59);
+        public static readonly Color BannerOffText = Color.FromArgb(180, 195, 210);
+        public static readonly Color BannerNoLogBack = Color.FromArgb(58, 44, 12);
+        public static readonly Color BannerNoLogText = Color.FromArgb(255, 211, 120);
+        public static readonly Color BannerOpenBack = Color.FromArgb(19, 58, 38);
+        public static readonly Color BannerOpenText = Color.FromArgb(169, 240, 191);
 
         private static readonly Dictionary<string, Font> Fonts = new Dictionary<string, Font>();
 

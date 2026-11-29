@@ -23,29 +23,58 @@ namespace CS2PracticeHost
             if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return new GameMap[0];
 
             var found = new List<GameMap>();
-            try
+            lock (Seen)
             {
-                foreach (string dir in Directory.GetDirectories(root))
+                var present = new HashSet<string>();
+                try
                 {
-                    string id = Path.GetFileName(dir);
+                    foreach (string dir in Directory.GetDirectories(root))
+                    {
+                        string id = Path.GetFileName(dir);
 
-                    // 폴더 이름이 구독 번호다. 숫자가 아니면 Steam이 만든 게 아니라 건너뛴다
-                    long ignored;
-                    if (!long.TryParse(id, out ignored)) continue;
-
-                    // 이름을 못 읽은 맵은 띄우지 않는다 — 고를 수 있는데 안 열리는 게 제일 나쁘다
-                    string tree = TreeFile(dir, id);
-                    string[] names = PlayableOf(MapNamesIn(tree),
-                                                PublishData(dir, "source_folder"), PublishData(dir, "title"),
-                                                OverviewNamesIn(tree));
-                    foreach (string name in names)
-                        found.Add(GameMap.Workshop(id, name, names.Length > 1));
+                        // 폴더 이름이 구독 번호다. 숫자가 아니면 Steam이 만든 게 아니라 건너뛴다
+                        long ignored;
+                        if (!long.TryParse(id, out ignored)) continue;
+                        present.Add(id);
+                        found.AddRange(MapsIn(dir, id));
+                    }
                 }
+                catch (IOException) { return new GameMap[0]; }
+                catch (UnauthorizedAccessException) { return new GameMap[0]; }
+
+                foreach (string gone in Seen.Keys.Where(k => !present.Contains(k)).ToArray()) Seen.Remove(gone);
             }
-            catch (IOException) { return new GameMap[0]; }
-            catch (UnauthorizedAccessException) { return new GameMap[0]; }
 
             return found.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        /// <summary>
+        /// 구독 폴더마다 읽은 결과를 기억한다. 창을 누를 때마다 폴더 전부의 vpk 목차를 다시 읽었다(2026-11-30 코드 점검) —
+        /// 목차 파일과 `publish_data.txt`의 크기·고친 시각이 그대로면 다시 안 읽는다.
+        /// </summary>
+        private static readonly Dictionary<string, KeyValuePair<string, GameMap[]>> Seen =
+            new Dictionary<string, KeyValuePair<string, GameMap[]>>();
+
+        private static GameMap[] MapsIn(string dir, string id)
+        {
+            string tree = TreeFile(dir, id);
+            string stamp = Stamp(tree) + "|" + Stamp(Path.Combine(dir, "publish_data.txt"));
+            KeyValuePair<string, GameMap[]> kept;
+            if (Seen.TryGetValue(id, out kept) && kept.Key == stamp) return kept.Value;
+
+            // 이름을 못 읽은 맵은 띄우지 않는다 — 고를 수 있는데 안 열리는 게 제일 나쁘다
+            string[] maps, overviews;
+            NamesIn(tree, out maps, out overviews);
+            string[] names = PlayableOf(maps, PublishData(dir, "source_folder"), PublishData(dir, "title"), overviews);
+            GameMap[] result = names.Select(name => GameMap.Workshop(id, name, names.Length > 1)).ToArray();
+            Seen[id] = new KeyValuePair<string, GameMap[]>(stamp, result);
+            return result;
+        }
+
+        private static string Stamp(string path)
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? info.Length + "@" + info.LastWriteTimeUtc.Ticks : "-";
         }
 
         /// <summary>
@@ -118,69 +147,35 @@ namespace CS2PracticeHost
             return File.Exists(split) ? split : Path.Combine(dir, id + ".vpk");
         }
 
-        private const uint VpkSignature = 0x55AA1234;
-
         /// <summary>
         /// vpk 목차에서 `maps` 바로 아래의 `.vpk` 이름들. 그게 게임이 여는 맵이다.
         /// `maps/maps/prefabs/...`의 하늘 상자 같은 것은 바로 아래가 아니라 안 걸린다.
         /// </summary>
         internal static string[] MapNamesIn(string vpk)
         {
-            return NamesIn(vpk, "vpk", "maps");
+            string[] maps, overviews;
+            NamesIn(vpk, out maps, out overviews);
+            return maps;
         }
 
-        /// <summary>미니맵 정보가 있는 맵 이름들 — 목차의 `resource/overviews/이름.txt`.</summary>
-        internal static string[] OverviewNamesIn(string vpk)
+        /// <summary>
+        /// 목차 한 번으로 맵 이름(`maps/이름.vpk`)과 미니맵 정보가 있는 이름(`resource/overviews/이름.txt`)을 같이 모은다.
+        /// 전에는 같은 목차를 두 번 읽었다. 없는 파일·중간에 끊긴 파일이면 둘 다 빈 목록.
+        /// </summary>
+        private static void NamesIn(string vpk, out string[] maps, out string[] overviews)
         {
-            return NamesIn(vpk, "txt", "resource/overviews");
-        }
-
-        /// <summary>목차에서 확장자와 경로가 딱 맞는 파일 이름들.</summary>
-        private static string[] NamesIn(string vpk, string wantExt, string wantPath)
-        {
-            var names = new List<string>();
+            maps = overviews = new string[0];
+            List<VpkEntry> hits;
             try
             {
-                using (var r = new BinaryReader(File.OpenRead(vpk)))
-                {
-                    if (r.ReadUInt32() != VpkSignature) return new string[0];
-                    uint version = r.ReadUInt32();
-                    r.ReadUInt32();                         // 목차 크기
-                    if (version == 2) r.ReadBytes(16);      // v2는 머리에 크기 넷이 더 있다
-                    else if (version != 1) return new string[0];
-
-                    // 목차는 확장자 → 경로 → 파일 이름 세 겹이고 각 겹이 빈 문자열로 끝난다
-                    string ext;
-                    while ((ext = ReadText(r)).Length > 0)
-                    {
-                        string path;
-                        while ((path = ReadText(r)).Length > 0)
-                        {
-                            string file;
-                            while ((file = ReadText(r)).Length > 0)
-                            {
-                                r.ReadBytes(4);                     // CRC
-                                ushort preload = r.ReadUInt16();
-                                r.ReadBytes(12);                    // 조각 번호·위치·길이·끝 표시
-                                r.ReadBytes(preload);
-                                if (ext == wantExt && path == wantPath) names.Add(file);
-                            }
-                        }
-                    }
-                }
+                hits = Vpk.Find(vpk, (ext, dir, name) => (ext == "vpk" && dir == "maps") ||
+                                                         (ext == "txt" && dir == "resource/overviews"));
             }
-            catch (IOException) { return new string[0]; }      // 없는 파일, 중간에 끊긴 파일(EndOfStream)
-            catch (UnauthorizedAccessException) { return new string[0]; }
+            catch (IOException) { return; }
+            catch (UnauthorizedAccessException) { return; }
 
-            return names.ToArray();
-        }
-
-        private static string ReadText(BinaryReader r)
-        {
-            var bytes = new List<byte>();
-            byte b;
-            while ((b = r.ReadByte()) != 0) bytes.Add(b);
-            return System.Text.Encoding.UTF8.GetString(bytes.ToArray());
+            maps = hits.Where(e => e.Ext == "vpk").Select(e => e.Name).ToArray();
+            overviews = hits.Where(e => e.Ext == "txt").Select(e => e.Name).ToArray();
         }
 
         /// <summary>

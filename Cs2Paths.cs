@@ -9,6 +9,9 @@ namespace CS2PracticeHost
     /// <summary>Steam·CS2 설치 위치를 찾는다. 못 찾으면 사용자가 직접 고른다.</summary>
     internal static class Cs2Paths
     {
+        /// <summary>Steam이 CS2에 붙인 번호. 실행 인자와 창작마당 폴더 이름에 쓰인다.</summary>
+        public const string AppId = "730";
+
         private const string InstallFolderName = "Counter-Strike Global Offensive";
 
         public static string SteamExe { get; private set; }
@@ -30,7 +33,7 @@ namespace CS2PracticeHost
                 if (InstallDir == null) return null;
                 DirectoryInfo common = Directory.GetParent(InstallDir);
                 DirectoryInfo steamapps = common == null ? null : common.Parent;
-                return steamapps == null ? null : Path.Combine(steamapps.FullName, @"workshop\content\730");
+                return steamapps == null ? null : Path.Combine(steamapps.FullName, @"workshop\content\" + AppId);
             }
         }
 

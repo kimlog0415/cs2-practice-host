@@ -4,7 +4,6 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Windows.Forms;
 
 namespace CS2PracticeHost
@@ -24,7 +23,7 @@ namespace CS2PracticeHost
         /// (기본 맵은 게임 파일에서 그 크기로 줄여 저장, 창작마당은 Steam에 그 크기로 요청).
         /// 창이 더 넓어지면 타일을 키우는 대신 한 줄에 하나 더 넣는다.
         /// </summary>
-        public const int MaxTileWidth = 264;
+        public const int MaxTileWidth = Thumbs.Width;
 
         /// <summary>가장 작은 창에서 한 줄에 들어가는 수. 거기서는 지금 보던 모양 그대로여야 한다.</summary>
         public const int BaseColumns = 5;
@@ -365,6 +364,9 @@ namespace CS2PracticeHost
     /// </summary>
     internal static class Thumbs
     {
+        /// <summary>받아 두는 그림 크기. 타일은 이보다 넓게 늘리면 흐려진다(<see cref="MapTile.MaxTileWidth"/>).</summary>
+        public const int Width = 264, Height = 148;
+
         private static readonly Dictionary<string, Image> Loaded = new Dictionary<string, Image>();
 
         private static string Dir
@@ -413,26 +415,8 @@ namespace CS2PracticeHost
                 WorkshopItem item = WorkshopInfo.Of(id);
                 if (item == null || !IsSteamImage(item.PreviewUrl)) continue;
 
-                try
-                {
-                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                    Directory.CreateDirectory(Dir);
-                    var request = (HttpWebRequest)WebRequest.Create(Sized(item.PreviewUrl));
-                    request.UserAgent = "CS2PracticeHost";
-                    request.Timeout = 8000;
-                    request.ReadWriteTimeout = 8000;
-
-                    string temp = PathOf(id) + ".part";
-                    using (WebResponse response = request.GetResponse())
-                    using (Stream from = response.GetResponseStream())
-                    using (FileStream to = File.Create(temp))
-                        from.CopyTo(to);
-
-                    // 받다가 끊긴 파일이 그림으로 남지 않게, 다 받은 뒤에야 제 이름을 붙인다
-                    File.Move(temp, PathOf(id));
-                    gained = true;
-                }
-                catch (Exception) { }   // 인터넷이 없으면 이름만 보인다. 다음에 켤 때 다시 받는다
+                // 인터넷이 없으면 이름만 보인다. 다음에 켤 때 다시 받는다
+                if (Http.Download(Sized(item.PreviewUrl), PathOf(id), 8000)) gained = true;
             }
             return gained;
         }
@@ -451,7 +435,12 @@ namespace CS2PracticeHost
 
             string pak = Path.Combine(Cs2Paths.CsgoDir, "pak01_dir.vpk");
             Dictionary<string, VpkEntry> found;
-            try { found = FindScreenshots(pak, missing); }
+            try
+            {
+                var wanted = new HashSet<string>(missing.Select(id => id + "_png"));
+                found = Vpk.Find(pak, (ext, dir, name) => ext == "vtex_c" && dir == ScreenshotDir && wanted.Contains(name))
+                    .ToDictionary(e => e.Name.Substring(0, e.Name.Length - "_png".Length));
+            }
             catch (Exception) { return false; }   // 게임 업데이트 중이거나 형식이 바뀌었으면 색으로 남는다
 
             bool gained = false;
@@ -459,12 +448,12 @@ namespace CS2PracticeHost
             {
                 try
                 {
-                    byte[] png = PngInside(ReadEntry(pak, hit.Value));
+                    byte[] png = PngInside(Vpk.Read(pak, hit.Value));
                     if (png == null) continue;
                     Directory.CreateDirectory(Path.GetDirectoryName(BuiltInPathOf(hit.Key)));
                     using (var stream = new MemoryStream(png))
                     using (var full = Image.FromStream(stream))
-                    using (var small = new Bitmap(264, 148))
+                    using (var small = new Bitmap(Width, Height))
                     {
                         using (Graphics g = Graphics.FromImage(small))
                         {
@@ -478,68 +467,6 @@ namespace CS2PracticeHost
                 catch (Exception) { }
             }
             return gained;
-        }
-
-        private struct VpkEntry { public ushort Archive; public uint Offset; public uint Length; public byte[] Preload; public long TreeEnd; }
-
-        /// <summary>목차에서 「맵 이름_png.vtex_c」만 골라 낸다. 목차 꼴은 WorkshopMaps가 읽는 것과 같다.</summary>
-        private static Dictionary<string, VpkEntry> FindScreenshots(string pak, string[] mapIds)
-        {
-            var wanted = new HashSet<string>(mapIds.Select(id => id + "_png"));
-            var found = new Dictionary<string, VpkEntry>();
-            using (var r = new BinaryReader(new BufferedStream(File.OpenRead(pak), 1 << 16)))
-            {
-                if (r.ReadUInt32() != 0x55AA1234 || r.ReadUInt32() != 2) return found;
-                uint treeSize = r.ReadUInt32();
-                r.ReadBytes(16);
-                long treeEnd = 28 + treeSize;
-
-                string ext;
-                while ((ext = ReadText(r)).Length > 0)
-                {
-                    string path;
-                    while ((path = ReadText(r)).Length > 0)
-                    {
-                        bool here = ext == "vtex_c" && path == ScreenshotDir;
-                        string file;
-                        while ((file = ReadText(r)).Length > 0)
-                        {
-                            r.ReadUInt32();                                  // CRC
-                            ushort preload = r.ReadUInt16();
-                            var entry = new VpkEntry
-                            {
-                                Archive = r.ReadUInt16(), Offset = r.ReadUInt32(), Length = r.ReadUInt32(), TreeEnd = treeEnd,
-                            };
-                            r.ReadUInt16();                                  // 끝 표시
-                            entry.Preload = r.ReadBytes(preload);
-                            if (here && wanted.Contains(file))
-                                found[file.Substring(0, file.Length - "_png".Length)] = entry;
-                        }
-                    }
-                }
-            }
-            return found;
-        }
-
-        private static byte[] ReadEntry(string pak, VpkEntry e)
-        {
-            // 0x7FFF는 「목차 파일 안, 목차 뒤에 있다」, 나머지는 `pak01_<번호>.vpk` 조각
-            string file = e.Archive == 0x7FFF ? pak : pak.Replace("_dir.vpk", "_" + e.Archive.ToString("000") + ".vpk");
-            long at = e.Archive == 0x7FFF ? e.TreeEnd + e.Offset : e.Offset;
-            var data = new byte[e.Preload.Length + e.Length];
-            Buffer.BlockCopy(e.Preload, 0, data, 0, e.Preload.Length);
-            using (var f = File.OpenRead(file))
-            {
-                f.Seek(at, SeekOrigin.Begin);
-                int read = 0;
-                while (read < e.Length)
-                {
-                    int n = f.Read(data, e.Preload.Length + read, (int)e.Length - read);
-                    if (n <= 0) throw new EndOfStreamException();
-                    read += n;
-                }
-            }
-            return data;
         }
 
         /// <summary>메뉴용 그림은 vtex_c 안에 PNG가 통째로 들어 있다(텍스처 머리 뒤). 그 PNG만 잘라 낸다.</summary>
@@ -558,14 +485,6 @@ namespace CS2PracticeHost
             return null;
         }
 
-        private static string ReadText(BinaryReader r)
-        {
-            var bytes = new List<byte>();
-            byte b;
-            while ((b = r.ReadByte()) != 0) bytes.Add(b);
-            return System.Text.Encoding.UTF8.GetString(bytes.ToArray());
-        }
-
         /// <summary>Steam이 그림을 두는 곳만 받는다. 캐시에 엉뚱한 주소가 들어 있어도 따라가지 않게.</summary>
         private static bool IsSteamImage(string url)
         {
@@ -577,7 +496,7 @@ namespace CS2PracticeHost
         /// <summary>원본은 몇 MB씩 된다. Steam 그림 서버에 타일에 맞는 크기로 줄여 달라고 한다.</summary>
         private static string Sized(string url)
         {
-            return url + (url.Contains("?") ? "&" : "?") + "imw=264&imh=148&ima=fit&impolicy=Letterbox";
+            return url + (url.Contains("?") ? "&" : "?") + "imw=" + Width + "&imh=" + Height + "&ima=fit&impolicy=Letterbox";
         }
     }
 }

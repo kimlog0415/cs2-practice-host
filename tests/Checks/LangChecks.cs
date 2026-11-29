@@ -60,7 +60,7 @@ namespace CS2PracticeHost
                 Report.Is("영어 난이도", Peek.Combo(form, "_level"), "Hard");
                 Report.Is("영어 봇 팀", Peek.Combo(form, "_team"), "Counter-Terrorists only");
                 Report.Is("영어 줄 이름", Peek.RowLabel(form, 0), "Bots");
-                Report.Is("언어 버튼", Peek.Button(form, 0).Text, "한");
+                Report.Is("언어 버튼", Peek.Field<Button>(form, "_lang").Text, "한");
 
                 Peek.Click(form, "한");
 
@@ -106,8 +106,8 @@ namespace CS2PracticeHost
                 Report.Is("맵", Peek.Combo(form, "_map"), "Mirage");
                 Report.Is("봇 수", Peek.Combo(form, "_bots"), "Game default");
                 Report.Is("줄 이름", Peek.RowLabel(form, 0), "Bots");
-                Report.Is("언어 버튼", Peek.Button(form, 0).Text, "한");
-                Report.Is("켜기 버튼", Peek.Button(form, 2).Text, "▶  Launch CS2 and open server");
+                Report.Is("언어 버튼", Peek.Field<Button>(form, "_lang").Text, "한");
+                Report.Is("켜기 버튼", Peek.Field<Button>(form, "_launch").Text, "▶  Launch CS2 and open server");
             }
         }
 

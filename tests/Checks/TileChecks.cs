@@ -33,6 +33,7 @@ namespace CS2PracticeHost
             MapFilter();
             RescanOnlyWhenMapsChange();
             StatusTextFits();
+            SettingsButtonHoldsMarks();
             TabsHaveTips();
             BrokenSettingsKept();
             WindowGrows();
@@ -633,6 +634,33 @@ namespace CS2PracticeHost
                     Report.Is(lang + " 다 들어가나", worst <= room, true);
                     mode.SelectedIndex = 0;
                 }
+            }
+        }
+
+        /// <summary>내보내기·가져오기는 맵 하나가 아니라 전부라 「?」 오른쪽 톱니로 옮겼다(2026-11-30 디렉터).</summary>
+        private static void SettingsButtonHoldsMarks()
+        {
+            Report.Head("톱니 버튼에 내보내기·가져오기가 있나, 타일 메뉴에서는 빠졌나");
+
+            using (MainForm form = Open("casual", "de_dust2"))
+            {
+                Button gear = Peek.Field<Button>(form, "_settingsButton");
+                Button help = Peek.Field<Button>(form, "_help");
+                Report.Is("「?」 바로 오른쪽", gear.Left > help.Right && gear.Left - help.Right <= 8, true);
+                Report.Is("창 오른쪽 여백이 다른 버튼 줄과 같은가", form.ClientSize.Width - gear.Right, 20);
+
+                Call(form, "ShowSettingsMenu");
+                var menu = Peek.Field<ContextMenuStrip>(form, "_settingsMenu");
+                string items = string.Join(" / ", menu.Items.OfType<ToolStripMenuItem>().Select(i => i.Text));
+                menu.Close();
+                Report.Is("톱니 메뉴", items, Strings.MarksExport + " / " + Strings.MarksImport);
+
+                MapTile dust = Tiles(form).First(t => t.Map.Id == "de_dust2");
+                Call(form, "ShowKindMenu", dust, new System.Drawing.Point(5, 5));
+                var tileMenu = Peek.Field<ContextMenuStrip>(form, "_kindMenu");
+                bool hasExport = tileMenu.Items.OfType<ToolStripMenuItem>().Any(i => i.Text == Strings.MarksExport);
+                tileMenu.Close();
+                Report.Is("타일 메뉴에는 없다", hasExport, false);
             }
         }
 

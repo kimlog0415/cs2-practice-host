@@ -31,6 +31,7 @@ namespace CS2PracticeHost
         public static string LangToggle { get { return T("EN", "한"); } }
         public static string LangToggleTip { get { return T("English", "한국어"); } }
         public static string HelpTip { get { return T("사용법 보기", "Open the guide"); } }
+        public static string SettingsTip { get { return T("설정 — 별·종류·메모 내보내기·가져오기", "Settings — export or import stars, types and notes"); } }
 
         // ---------- 줄 이름 ----------
 

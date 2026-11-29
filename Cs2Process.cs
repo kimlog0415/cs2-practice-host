@@ -10,9 +10,14 @@ namespace CS2PracticeHost
         private static int _checkedPid = -1;
         private static bool _checkedHasCondebug;
 
+        /// <summary>
+        /// 돌고 있는 CS2 하나. 받은 쪽이 다 쓰고 Dispose 한다 — 2초마다 불리는데 안 치워서 프로세스 핸들이 쌓였다
+        /// (2026-11-30 코드 점검). 고르지 않은 나머지는 여기서 치운다.
+        /// </summary>
         public static Process Find()
         {
             Process[] found = Process.GetProcessesByName("cs2");
+            for (int i = 1; i < found.Length; i++) found[i].Dispose();
             return found.Length > 0 ? found[0] : null;
         }
 
@@ -63,6 +68,7 @@ namespace CS2PracticeHost
             {
                 try { if (!p.WaitForExit(15000)) p.Kill(); }
                 catch (Exception) { }
+                p.Dispose();
             }
 
             Thread.Sleep(3000);   // Steam이 게임 종료를 알아챌 시간

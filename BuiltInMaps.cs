@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
@@ -25,10 +24,10 @@ namespace CS2PracticeHost
     /// </summary>
     internal static class BuiltInMaps
     {
-        private const string Url = "https://cs2.logstone.net/maps.json";
+        private static readonly SavedCopy Copy = new SavedCopy("maps.json");
 
         /// <summary>찾기로 붙이는 모드. 윙맨·탈환·러시는 전용 배치가 있어야 해서 찾기로는 안 붙인다.</summary>
-        private static readonly string[] ClassicKeys = { "casual", "competitive", "deathmatch" };
+        private static readonly string[] ClassicKeys = { ModeKey.Casual, ModeKey.Competitive, ModeKey.Deathmatch };
 
         /// <summary>
         /// 파일은 있지만 연습 탭에 따로 안 뜨는 맵. 사이트 목록에 `ignore`가 있으면 그걸로 바꾼다.
@@ -43,7 +42,7 @@ namespace CS2PracticeHost
         /// <summary>이 모드에 띄울 기본 맵 전부(설치 여부는 부르는 쪽이 본다). 목록 + 찾은 것.</summary>
         public static GameMap[] For(GameMode mode)
         {
-            string prefix = ClassicKeys.Contains(mode.Key) ? null : mode.Key == "armsrace" ? "ar_" : "";
+            string prefix = ClassicKeys.Contains(mode.Key) ? null : mode.Key == ModeKey.ArmsRace ? "ar_" : "";
             if (prefix == "") return mode.Maps;
 
             HashSet<string> known = new HashSet<string>(
@@ -81,6 +80,20 @@ namespace CS2PracticeHost
             catch (Exception) { return new string[0]; }
         }
 
+        /// <summary>
+        /// 깔린 맵 파일 이름 모음. 맵마다 파일을 하나씩 찾아보던 것(File.Exists)을 폴더 한 번 읽기로 바꿨다(2026-11-30 코드 점검).
+        /// 파일 이름을 거르지 않고 그대로 쓴다 — 쪼갠 조각을 거르는 규칙(`_001`)에 러시 맵 `rush_001`이 같이 걸렸다(확인기).
+        /// </summary>
+        public static HashSet<string> InstalledSet()
+        {
+            string dir = Cs2Paths.MapsDir;
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (dir == null || !Directory.Exists(dir)) return set;
+            try { foreach (string f in Directory.GetFiles(dir, "*.vpk")) set.Add(Path.GetFileNameWithoutExtension(f)); }
+            catch (Exception) { }
+            return set;
+        }
+
         private static GameMap Discovered(string id)
         {
             MapName known = NameOf(id);
@@ -101,37 +114,44 @@ namespace CS2PracticeHost
             return _names.TryGetValue(id, out name) ? name : null;
         }
 
-        /// <summary>
-        /// 목록에 없는 맵의 이름을 아직 모르면 게임 번역 파일에서 읽어 적어 둔다. 돌려주는 값은 「새로 안 게 있나」.
-        /// 번역 파일이 한 언어에 5MB쯤이라 뒤에서 부르고, 모르는 맵이 없으면 열지도 않는다.
-        /// </summary>
-        public static bool LearnNames()
+        /// <summary>목록에 없고 이름도 모르는 맵. 화면 쪽에서 부른다.</summary>
+        public static string[] UnnamedIds()
         {
-            string[] unknown = GameData.Modes.Where(m => ClassicKeys.Contains(m.Key) || m.Key == "armsrace")
+            return GameData.Modes.Where(m => ClassicKeys.Contains(m.Key) || m.Key == ModeKey.ArmsRace)
                 .SelectMany(For).Select(m => m.Id)
                 .Where(id => NameOf(id) == null && !GameData.Modes.Any(m => m.Maps.Any(x => x.Id == id)))
                 .Distinct().ToArray();
-            if (unknown.Length == 0 || Cs2Paths.InstallDir == null) return false;
+        }
 
-            string pak = Path.Combine(Cs2Paths.CsgoDir, "pak01_dir.vpk");
+        /// <summary>
+        /// 그 맵들의 이름을 게임 번역 파일에서 읽는다. 번역 파일이 한 언어에 5MB쯤이라 뒤에서 부른다.
+        /// 이름 사전은 건드리지 않고 찾은 것만 돌려준다 — 사전은 화면이 읽는데 뒤에서 채우면 둘이 동시에 만져 깨질 수 있다
+        /// (2026-11-30 코드 점검). 넣는 것은 화면 쪽 <see cref="AddNames"/>. 한국어·영어를 목차 한 번으로 꺼낸다.
+        /// </summary>
+        public static MapName[] ReadNames(string[] ids)
+        {
+            if (ids.Length == 0 || Cs2Paths.InstallDir == null) return new MapName[0];
+
+            const string KoFile = "resource/csgo_koreana.txt", EnFile = "resource/csgo_english.txt";
+            Dictionary<string, string> texts;
+            try { texts = Vpk.ReadTexts(Path.Combine(Cs2Paths.CsgoDir, "pak01_dir.vpk"), KoFile, EnFile); }
+            catch (Exception) { return new MapName[0]; }   // 게임 업데이트 중이거나 형식이 바뀌었으면 짐작한 이름으로 남는다
+
             string ko, en;
-            try
-            {
-                ko = Vpk.ReadText(pak, "resource/csgo_koreana.txt");
-                en = Vpk.ReadText(pak, "resource/csgo_english.txt");
-            }
-            catch (Exception) { return false; }   // 게임 업데이트 중이거나 형식이 바뀌었으면 짐작한 이름으로 남는다
+            texts.TryGetValue(KoFile, out ko);
+            texts.TryGetValue(EnFile, out en);
+            return ids.Select(id => new MapName { Id = id, Ko = Lookup(ko, id), En = Lookup(en, id) })
+                      .Where(n => n.Ko != null || n.En != null).ToArray();
+        }
 
-            bool gained = false;
-            foreach (string id in unknown)
-            {
-                string k = Lookup(ko, id), e = Lookup(en, id);
-                if (k == null && e == null) continue;
-                _names[id] = new MapName { Id = id, Ko = k, En = e };
-                gained = true;
-            }
-            if (gained) SaveNames();
-            return gained;
+        /// <summary>읽어 온 이름을 넣고 적어 둔다. 화면 쪽에서 부른다. 새로 안 게 있으면 true.</summary>
+        public static bool AddNames(MapName[] names)
+        {
+            if (names.Length == 0) return false;
+            if (_names == null) _names = LoadNames();
+            foreach (MapName n in names) _names[n.Id] = n;
+            SaveNames();
+            return true;
         }
 
         /// <summary>번역 파일 한 줄 꼴 — `"SFUI_Map_de_cbble"   "코블"`.</summary>
@@ -166,7 +186,7 @@ namespace CS2PracticeHost
                 using (var stream = new MemoryStream())
                 {
                     NamesSerializer.WriteObject(stream, _names.Values.ToArray());
-                    File.WriteAllBytes(NamesPath, stream.ToArray());
+                    AtomicFile.Write(NamesPath, stream.ToArray());
                 }
             }
             catch (Exception) { }
@@ -177,27 +197,25 @@ namespace CS2PracticeHost
         /// <summary>켤 때 한 번 — 받아 둔 목록이 있으면 먼저 그걸로 맞춘다. 네트워크는 안 탄다.</summary>
         public static void ApplySaved()
         {
-            Catalog saved = Parse(Saved());
+            Catalog saved = Parse(Copy.Read());
             if (saved != null) Apply(saved);
         }
 
-        /// <summary>
-        /// 사이트에서 받아 와 적어 두고 맞춘다. 전과 달라졌으면 true — 그때만 화면을 다시 그린다. 뒤에서 부른다.
-        /// </summary>
-        public static bool Fetch()
+        /// <summary>사이트 목록을 받아 온다. 네트워크를 타므로 뒤에서 부른다. 못 받았으면 null. 맞추는 것은 <see cref="ApplyFetched"/>.</summary>
+        public static string Download()
         {
-            string json = Download();
+            return Http.GetString(Links.Maps, 5000);   // 인터넷이 없어도 앱은 쓴다
+        }
+
+        /// <summary>
+        /// 받아 온 목록을 적어 두고 맞춘다. 전과 달라졌으면 true — 그때만 화면을 다시 그린다. 화면 쪽에서 부른다
+        /// (뒤에서 모드마다 맵 목록을 바꾸면 화면이 그 사이의 반쯤 바뀐 목록을 읽을 수 있었다, 2026-11-30 코드 점검).
+        /// </summary>
+        public static bool ApplyFetched(string json)
+        {
             Catalog parsed = Parse(json);
             if (parsed == null) return false;   // 못 받았거나 깨진 파일로 받아 둔 것을 덮지 않는다
-            if (json == Saved()) return false;
-
-            try
-            {
-                Directory.CreateDirectory(AppFolder.Dir);
-                File.WriteAllText(FilePath, json, Encoding.UTF8);
-            }
-            catch (Exception) { }   // 못 적어도 이번 실행에는 쓴다
-
+            if (!Copy.Replace(json)) return false;
             Apply(parsed);
             return true;
         }
@@ -268,30 +286,6 @@ namespace CS2PracticeHost
             catch (Exception) { return null; }
         }
 
-        private static string Download()
-        {
-            try
-            {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                var request = (HttpWebRequest)WebRequest.Create(Url);
-                request.UserAgent = "CS2PracticeHost";
-                request.Timeout = 5000;
-                request.ReadWriteTimeout = 5000;
-                using (WebResponse response = request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                    return reader.ReadToEnd();
-            }
-            catch (Exception) { return null; }   // 인터넷이 없어도 앱은 쓴다
-        }
-
-        private static string Saved()
-        {
-            try { return File.Exists(FilePath) ? File.ReadAllText(FilePath, Encoding.UTF8) : null; }
-            catch (Exception) { return null; }
-        }
-
-        private static string FilePath { get { return Path.Combine(AppFolder.Dir, "maps.json"); } }
-
         private static readonly DataContractJsonSerializer CatalogSerializer = new DataContractJsonSerializer(typeof(Catalog));
         private static readonly DataContractJsonSerializer NamesSerializer = new DataContractJsonSerializer(typeof(MapName[]));
     }
@@ -319,81 +313,5 @@ namespace CS2PracticeHost
         [DataMember(Name = "id")] public string Id;
         [DataMember(Name = "ko")] public string Ko;
         [DataMember(Name = "en")] public string En;
-    }
-
-    /// <summary>게임 데이터 묶음(`pak01_dir.vpk`)에서 파일 하나를 꺼낸다. 목차 꼴은 Thumbs가 읽는 것과 같다.</summary>
-    internal static class Vpk
-    {
-        public static string ReadText(string pak, string path)
-        {
-            string dir = Path.GetDirectoryName(path).Replace('\\', '/');
-            string name = Path.GetFileNameWithoutExtension(path);
-            string ext = Path.GetExtension(path).TrimStart('.');
-
-            using (var r = new BinaryReader(new BufferedStream(File.OpenRead(pak), 1 << 16)))
-            {
-                if (r.ReadUInt32() != 0x55AA1234 || r.ReadUInt32() != 2) return null;
-                uint treeSize = r.ReadUInt32();
-                r.ReadBytes(16);
-                long treeEnd = 28 + treeSize;
-
-                string e;
-                while ((e = Text(r)).Length > 0)
-                {
-                    string p;
-                    while ((p = Text(r)).Length > 0)
-                    {
-                        string f;
-                        while ((f = Text(r)).Length > 0)
-                        {
-                            r.ReadUInt32();                                  // CRC
-                            ushort preload = r.ReadUInt16();
-                            ushort archive = r.ReadUInt16();
-                            uint offset = r.ReadUInt32(), length = r.ReadUInt32();
-                            r.ReadUInt16();                                  // 끝 표시
-                            byte[] pre = r.ReadBytes(preload);
-                            if (e == ext && p == dir && f == name)
-                                return Decode(Read(pak, archive, offset, length, pre, treeEnd));
-                        }
-                    }
-                }
-            }
-            return null;
-        }
-
-        private static byte[] Read(string pak, ushort archive, uint offset, uint length, byte[] pre, long treeEnd)
-        {
-            string file = archive == 0x7FFF ? pak : pak.Replace("_dir.vpk", "_" + archive.ToString("000") + ".vpk");
-            long at = archive == 0x7FFF ? treeEnd + offset : offset;
-            var data = new byte[pre.Length + length];
-            Buffer.BlockCopy(pre, 0, data, 0, pre.Length);
-            using (var f = File.OpenRead(file))
-            {
-                f.Seek(at, SeekOrigin.Begin);
-                int read = 0;
-                while (read < length)
-                {
-                    int n = f.Read(data, pre.Length + read, (int)length - read);
-                    if (n <= 0) throw new EndOfStreamException();
-                    read += n;
-                }
-            }
-            return data;
-        }
-
-        /// <summary>번역 파일은 UTF-8이거나 UTF-16(BOM 붙음)이다.</summary>
-        private static string Decode(byte[] data)
-        {
-            if (data.Length >= 2 && data[0] == 0xFF && data[1] == 0xFE) return Encoding.Unicode.GetString(data, 2, data.Length - 2);
-            return Encoding.UTF8.GetString(data);
-        }
-
-        private static string Text(BinaryReader r)
-        {
-            var bytes = new List<byte>();
-            byte b;
-            while ((b = r.ReadByte()) != 0) bytes.Add(b);
-            return Encoding.UTF8.GetString(bytes.ToArray());
-        }
     }
 }

@@ -168,6 +168,27 @@ namespace CS2PracticeHost
 
             Report.Is("시작 전 기록은 안 쓰나",
                       ConsoleLog.CurrentGameMode(at.AddMinutes(1), out type, out mode), false);
+
+            // 이어 읽기 — 새로 쓴 로그(CS2를 다시 켬)는 처음부터 다시 읽어야 한다. 앞에 읽은 것이 남으면 죽은 값이 나온다
+            File.WriteAllText(Cs2Paths.ConsoleLog,
+                t2 + " [Server]       c_game_type int( 0 = 0x0 )\r\n" +
+                t2 + " [Server]       c_game_mode int( 1 = 0x1 )\r\n");
+            ConsoleLog.CurrentGameMode(at.AddSeconds(-5), out type, out mode);
+            Report.Is("새로 쓴 로그는 처음부터 (경쟁)", type + "/" + mode, "0/1");
+
+            // 줄이 반쯤 쓰인 채 읽혀도 다음에 나머지가 붙으면 한 줄로 읽는다
+            File.AppendAllText(Cs2Paths.ConsoleLog, t2 + " [Server]       c_game_type int( 1");
+            ConsoleLog.CurrentGameMode(at.AddSeconds(-5), out type, out mode);
+            Report.Is("반 줄은 아직 안 쓰나", type + "/" + mode, "0/1");
+            File.AppendAllText(Cs2Paths.ConsoleLog, " = 0x1 )\r\n");
+            ConsoleLog.CurrentGameMode(at.AddSeconds(-5), out type, out mode);
+            Report.Is("나머지가 붙으면 쓰나", type + "/" + mode, "1/1");
+
+            Report.Head("로그 시각 — 연도가 없어도 해가 바뀌는 날에 맞나");
+            var newYear = new DateTime(2027, 1, 1, 0, 0, 30);
+            Report.Is("1월 1일에 읽은 12/31 줄은 작년", ConsoleLog.ParseTime("12/31 23:59:50 x", newYear).Year, 2026);
+            Report.Is("1월 1일 줄은 올해", ConsoleLog.ParseTime("01/01 00:00:10 x", newYear).Year, 2027);
+            Report.Is("평소엔 올해", ConsoleLog.ParseTime("06/15 12:00:00 x", new DateTime(2026, 6, 15, 12, 0, 5)).Year, 2026);
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
@@ -51,13 +52,17 @@ namespace CS2PracticeHost
 
         private static void BringExistingToFront()
         {
-            Process me = Process.GetCurrentProcess();
-            foreach (Process other in Process.GetProcessesByName(me.ProcessName))
+            using (Process me = Process.GetCurrentProcess())
             {
-                if (other.Id == me.Id || other.MainWindowHandle == IntPtr.Zero) continue;
-                ShowWindow(other.MainWindowHandle, SwRestore);
-                SetForegroundWindow(other.MainWindowHandle);
-                return;
+                Process[] all = Process.GetProcessesByName(me.ProcessName);
+                try
+                {
+                    Process other = all.FirstOrDefault(p => p.Id != me.Id && p.MainWindowHandle != IntPtr.Zero);
+                    if (other == null) return;
+                    ShowWindow(other.MainWindowHandle, SwRestore);
+                    SetForegroundWindow(other.MainWindowHandle);
+                }
+                finally { foreach (Process p in all) p.Dispose(); }
             }
         }
 

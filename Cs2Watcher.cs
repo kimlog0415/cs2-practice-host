@@ -34,14 +34,16 @@ namespace CS2PracticeHost
     {
         public static Cs2Status Read()
         {
-            Process cs2 = Cs2Process.Find();
-            if (cs2 == null) return new Cs2Status { State = Cs2State.Off };
-            if (!Cs2Process.HasCondebug(cs2)) return new Cs2Status { State = Cs2State.NoLog };
+            using (Process cs2 = Cs2Process.Find())
+            {
+                if (cs2 == null) return new Cs2Status { State = Cs2State.Off };
+                if (!Cs2Process.HasCondebug(cs2)) return new Cs2Status { State = Cs2State.NoLog };
 
-            ServerInfo server = ServerSince(cs2);
-            return server == null
-                ? new Cs2Status { State = Cs2State.NoServer }
-                : new Cs2Status { State = Cs2State.ServerOpen, Server = server };
+                ServerInfo server = ServerSince(cs2);
+                return server == null
+                    ? new Cs2Status { State = Cs2State.NoServer }
+                    : new Cs2Status { State = Cs2State.ServerOpen, Server = server };
+            }
         }
 
         /// <summary>
@@ -50,17 +52,19 @@ namespace CS2PracticeHost
         /// </summary>
         public static bool ServerIsInWingman()
         {
-            Process cs2 = Cs2Process.Find();
-            if (cs2 == null || !Cs2Process.HasCondebug(cs2)) return false;
-
-            GameMode wingman = GameData.Modes.First(m => m.Key == "wingman");
-            int type, mode;
-            try
+            using (Process cs2 = Cs2Process.Find())
             {
-                return ConsoleLog.CurrentGameMode(cs2.StartTime.AddSeconds(-5), out type, out mode)
-                    && type == wingman.Type && mode == wingman.Mode;
+                if (cs2 == null || !Cs2Process.HasCondebug(cs2)) return false;
+
+                GameMode wingman = GameData.Modes.First(m => m.Key == ModeKey.Wingman);
+                int type, mode;
+                try
+                {
+                    return ConsoleLog.CurrentGameMode(cs2.StartTime.AddSeconds(-5), out type, out mode)
+                        && type == wingman.Type && mode == wingman.Mode;
+                }
+                catch (Exception) { return false; }
             }
-            catch (Exception) { return false; }
         }
 
         /// <summary>이번 CS2 세션에서 열린 서버만 인정한다. 로그는 껐다 켜도 남아 죽은 주소를 집게 된다.</summary>

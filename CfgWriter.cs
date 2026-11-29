@@ -51,9 +51,9 @@ namespace CS2PracticeHost
         public static void WriteBotCfgs(int botCountIndex, int difficulty, string team)
         {
             string[] lines = null;
-            if (botCountIndex > 0)
+            int count = GameData.BotQuota(botCountIndex);
+            if (count >= 0)
             {
-                int count = botCountIndex - 1;
                 lines = new[]
                 {
                     "bot_quota_mode normal",

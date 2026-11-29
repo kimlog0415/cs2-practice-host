@@ -40,11 +40,11 @@ namespace CS2PracticeHost
                     Application.DoEvents();
                     Save(form, Path.Combine(outDir, lang + "-1-main.png"));
 
-                    Field<TextBox>(form, "_search").Text = lang == "ko" ? "연습" : "friends";
+                    Field<TextBox>(form, "_search").Text = lang == "ko" ? "연습" : "friends"; Invoke(form, "ApplyFilter");
                     Application.DoEvents();
                     Save(form, Path.Combine(outDir, lang + "-2-search.png"));
 
-                    Field<TextBox>(form, "_search").Text = "zzz";
+                    Field<TextBox>(form, "_search").Text = "zzz"; Invoke(form, "ApplyFilter");
                     Application.DoEvents();
                     Save(form, Path.Combine(outDir, lang + "-3-nomatch.png"));
                     Field<TextBox>(form, "_search").Text = "";

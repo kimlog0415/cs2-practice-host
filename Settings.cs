@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -39,7 +40,40 @@ namespace CS2PracticeHost
 
         public bool IsFavorite(string mapId)
         {
-            return Favorites != null && Array.IndexOf(Favorites, mapId) >= 0;
+            if (_favoriteSet == null || !ReferenceEquals(_favoritesFrom, Favorites))   // 별이 하나도 없으면 둘 다 null이다
+            {
+                _favoriteSet = new HashSet<string>(Favorites ?? new string[0], StringComparer.Ordinal);
+                _favoritesFrom = Favorites;
+            }
+            return _favoriteSet.Contains(mapId);
+        }
+
+        // 찾아보기 사전 — 맵을 그릴 때마다·찾기 칸에 한 글자 칠 때마다 맵마다 목록을 처음부터 훑었다(2026-11-30 코드 점검).
+        // 저장 꼴(`아이디=값` 줄)은 그대로 두고, 목록이 바뀌면(새 배열로 갈아 끼운다) 사전을 다시 만든다
+        private string[] _favoritesFrom, _kindsFrom, _notesFrom;
+        private HashSet<string> _favoriteSet;
+        private Dictionary<string, string> _kindMap, _noteMap;
+
+        private static Dictionary<string, string> RowsToMap(string[] rows)
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string row in rows ?? new string[0])
+            {
+                if (row == null) continue;
+                int at = row.IndexOf('=');
+                if (at < 0) continue;
+                string id = row.Substring(0, at);
+                if (!map.ContainsKey(id)) map[id] = row.Substring(at + 1);   // 같은 맵이 둘이면 앞엣것 — 전과 같다
+            }
+            return map;
+        }
+
+        private static string Lookup(string[] rows, ref string[] from, ref Dictionary<string, string> map, string mapId)
+        {
+            if (rows == null) return null;
+            if (!ReferenceEquals(from, rows)) { map = RowsToMap(rows); from = rows; }
+            string value;
+            return map.TryGetValue(mapId, out value) ? value : null;
         }
 
         public void ToggleFavorite(string mapId)
@@ -52,11 +86,7 @@ namespace CS2PracticeHost
         /// <summary>사용자가 단 종류. 안 달았으면 null.</summary>
         public string KindOf(string mapId)
         {
-            if (MapKinds == null) return null;
-            string prefix = mapId + "=";
-            foreach (string row in MapKinds)
-                if (row != null && row.StartsWith(prefix, StringComparison.Ordinal)) return row.Substring(prefix.Length);
-            return null;
+            return Lookup(MapKinds, ref _kindsFrom, ref _kindMap, mapId);
         }
 
         /// <summary>kind가 null이면 표시를 지운다.</summary>
@@ -71,11 +101,7 @@ namespace CS2PracticeHost
         /// <summary>사용자가 단 메모. 없으면 null.</summary>
         public string NoteOf(string mapId)
         {
-            if (MapNotes == null) return null;
-            string prefix = mapId + "=";
-            foreach (string row in MapNotes)
-                if (row != null && row.StartsWith(prefix, StringComparison.Ordinal)) return row.Substring(prefix.Length);
-            return null;
+            return Lookup(MapNotes, ref _notesFrom, ref _noteMap, mapId);
         }
 
         /// <summary>note가 비었으면 메모를 지운다. 줄바꿈은 공백으로, 길면 자른다.</summary>
@@ -196,12 +222,11 @@ namespace CS2PracticeHost
             try
             {
                 // 비우고 쓰는 사이에 끊기면(끄기·강제 종료) 파일이 깨진다 — 다 쓴 임시 파일로 바꿔치기한다
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-                string temp = FilePath + ".tmp";
-                using (var stream = File.Create(temp))
+                using (var stream = new MemoryStream())
+                {
                     Serializer.WriteObject(stream, this);
-                if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
-                else File.Move(temp, FilePath);
+                    AtomicFile.Write(FilePath, stream.ToArray());
+                }
             }
             catch (Exception)
             {

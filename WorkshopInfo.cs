@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
@@ -24,37 +23,49 @@ namespace CS2PracticeHost
         /// <summary>한 요청에 묶어 보내는 수. 구독이 많아도 몇 번이면 끝난다.</summary>
         private const int BatchSize = 50;
 
+        private const int TimeoutMs = 8000;
+
+        /// <summary>
+        /// 화면(타일 이름·모드 거르기)이 읽고 뒤 작업(Steam에 묻기)이 채운다. 둘이 동시에 만지면 사전이 깨질 수 있어
+        /// 잠그고 만진다(2026-11-30 코드 점검). Steam에 묻는 동안은 잠그지 않는다 — 화면이 기다리면 안 된다.
+        /// </summary>
+        private static readonly object Gate = new object();
         private static Dictionary<string, WorkshopItem> _known;
 
         public static WorkshopItem Of(string id)
         {
-            Load();
-            WorkshopItem item;
-            return _known.TryGetValue(id, out item) ? item : null;
+            lock (Gate)
+            {
+                Load();
+                WorkshopItem item;
+                return _known.TryGetValue(id, out item) ? item : null;
+            }
         }
 
-        /// <summary>아직 모르는 번호만 Steam에 물어본다. 돌려주는 값은 「새로 알아낸 게 있나」.</summary>
+        /// <summary>아직 모르는 번호만 Steam에 물어본다. 돌려주는 값은 「새로 알아낸 게 있나」. 뒤에서 부른다.</summary>
         public static bool FetchMissing(IEnumerable<string> ids)
         {
-            Load();
-            // 그림 주소가 없는 것도 다시 묻는다 — 1.3.0이 적어 둔 것에는 그 칸이 없다
-            string[] missing = ids.Distinct()
-                .Where(id => !_known.ContainsKey(id) || _known[id].PreviewUrl == null).ToArray();
+            string[] missing;
+            lock (Gate)
+            {
+                Load();
+                // 그림 주소가 없는 것도 다시 묻는다 — 1.3.0이 적어 둔 것에는 그 칸이 없다
+                missing = ids.Distinct()
+                    .Where(id => !_known.ContainsKey(id) || _known[id].PreviewUrl == null).ToArray();
+            }
             if (missing.Length == 0) return false;
 
-            bool gained = false;
+            var learned = new List<WorkshopItem>();
             for (int at = 0; at < missing.Length; at += BatchSize)
-            {
-                string[] batch = missing.Skip(at).Take(BatchSize).ToArray();
-                foreach (WorkshopItem item in Ask(batch))
-                {
-                    _known[item.Id] = item;
-                    gained = true;
-                }
-            }
+                learned.AddRange(Ask(missing.Skip(at).Take(BatchSize).ToArray()));
+            if (learned.Count == 0) return false;
 
-            if (gained) Save();
-            return gained;
+            lock (Gate)
+            {
+                foreach (WorkshopItem item in learned) _known[item.Id] = item;
+                Save();
+            }
+            return true;
         }
 
         // ---------- Steam ----------
@@ -65,33 +76,8 @@ namespace CS2PracticeHost
             for (int i = 0; i < ids.Length; i++)
                 body += "&publishedfileids[" + i + "]=" + Uri.EscapeDataString(ids[i]);
 
-            SteamReply reply;
-            try
-            {
-                // 기본값이 옛 프로토콜이라 거절당한다 (.NET Framework 4.8)
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-
-                var request = (HttpWebRequest)WebRequest.Create(Api);
-                request.Method = "POST";
-                request.ContentType = "application/x-www-form-urlencoded";
-                request.UserAgent = "CS2PracticeHost";
-                request.Timeout = 8000;
-                request.ReadWriteTimeout = 8000;
-
-                byte[] bytes = Encoding.UTF8.GetBytes(body);
-                request.ContentLength = bytes.Length;
-                using (Stream send = request.GetRequestStream()) send.Write(bytes, 0, bytes.Length);
-
-                using (WebResponse response = request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                    reply = (SteamReply)ReplySerializer.ReadObject(stream);
-            }
-            catch (Exception)
-            {
-                // 인터넷이 없거나 Steam이 답하지 않는 것은 앱을 못 쓸 이유가 아니다
-                yield break;
-            }
-
+            // 인터넷이 없거나 Steam이 답하지 않는 것은 앱을 못 쓸 이유가 아니다
+            SteamReply reply = Parse<SteamReply>(Http.PostForm(Api, body, TimeoutMs), ReplySerializer);
             if (reply == null || reply.Response == null || reply.Response.Details == null) yield break;
 
             foreach (SteamDetail d in reply.Response.Details)
@@ -108,46 +94,43 @@ namespace CS2PracticeHost
             }
         }
 
-        // ---------- 적어 두기 ----------
-
-        private static string FilePath
+        private static T Parse<T>(string json, DataContractJsonSerializer serializer) where T : class
         {
-            get
+            if (string.IsNullOrEmpty(json)) return null;
+            try
             {
-                return Path.Combine(AppFolder.Dir, "workshop.json");
+                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(json)))
+                    return serializer.ReadObject(stream) as T;
             }
+            catch (Exception) { return null; }
         }
+
+        // ---------- 적어 두기 (Gate 안에서만 부른다) ----------
+
+        private static string FilePath { get { return Path.Combine(AppFolder.Dir, "workshop.json"); } }
 
         private static void Load()
         {
             if (_known != null) return;
             _known = new Dictionary<string, WorkshopItem>();
-            try
-            {
-                using (var stream = File.OpenRead(FilePath))
-                {
-                    var saved = (WorkshopCache)CacheSerializer.ReadObject(stream);
-                    if (saved != null && saved.Items != null)
-                        foreach (WorkshopItem item in saved.Items.Where(i => i != null && i.Id != null))
-                            _known[item.Id] = item;
-                }
-            }
-            catch (Exception) { }   // 없거나 깨졌으면 빈 채로 시작한다
+            // 없거나 깨졌으면 빈 채로 시작한다
+            var saved = Parse<WorkshopCache>(AtomicFile.ReadText(FilePath), CacheSerializer);
+            if (saved != null && saved.Items != null)
+                foreach (WorkshopItem item in saved.Items.Where(i => i != null && i.Id != null))
+                    _known[item.Id] = item;
         }
 
         private static void Save()
         {
-            try
+            using (var stream = new MemoryStream())
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-                using (var stream = File.Create(FilePath))
-                    CacheSerializer.WriteObject(stream, new WorkshopCache { Items = _known.Values.ToArray() });
+                CacheSerializer.WriteObject(stream, new WorkshopCache { Items = _known.Values.ToArray() });
+                AtomicFile.Write(FilePath, stream.ToArray());
             }
-            catch (Exception) { }
         }
 
         /// <summary>확인기에서 쓴다. 적어 둔 것을 비워 다음 읽기가 파일을 다시 보게 한다.</summary>
-        internal static void Forget() { _known = null; }
+        internal static void Forget() { lock (Gate) _known = null; }
 
         private static readonly DataContractJsonSerializer CacheSerializer =
             new DataContractJsonSerializer(typeof(WorkshopCache));
