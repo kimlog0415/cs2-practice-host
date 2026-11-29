@@ -1,5 +1,23 @@
 # 변경 내역 / Changelog
 
+## 1.4.7 (2026-11-30)
+
+- 별·종류·메모 내보내기·가져오기를 오른쪽 위 톱니(⚙) 버튼으로 옮겼습니다.
+- 「종류」로 거를 때 「종류 없음」을 고르면 종류를 아직 안 단 맵만 봅니다. 「기타」는 기타로 단 맵만 보입니다.
+- 창을 다시 누를 때 맵이 바뀌었을 때만 목록을 다시 그리고, 바뀐 것을 알려 줍니다.
+- 별을 켜고 꺼도 보던 자리에 그대로 있고, 최대화할 때 화면이 덜 깨집니다.
+- 가운데 안내의 마지막 줄이 보이고, 터치패드로도 맵 목록이 스크롤됩니다.
+
+---
+
+- Export and import of stars, types and notes moved to the gear (⚙) button at the top right.
+- Choose "No type" under "Type" to see only maps you have not given a type. "Other" now shows only maps marked Other.
+- Coming back to the window redraws the map list only when maps changed, and tells you what changed.
+- Starring a map keeps your scroll position, and maximizing redraws more cleanly.
+- The last line of the center notes is no longer cut off, and touchpads scroll the map list.
+
+---
+
 ## 1.4.6 (2026-11-29)
 
 - 맵에 메모를 달 수 있습니다. 맵을 오른쪽 클릭해 「메모 달기」를 고르면 맵 그림 위에 보입니다.
