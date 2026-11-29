@@ -109,7 +109,7 @@ namespace CS2PracticeHost
             // 포터블 exe라 설치 목록에도 안 뜬다. 쓰는 판이 몇인지 볼 곳이 창 제목뿐이다
             Text = Program.Title + " " + MyVersion;
             Font = Theme.UiFont(10);
-            ClientSize = new Size(980, 770);
+            ClientSize = new Size(980, 810);   // 상태 칸을 키운 만큼(40) 길어졌다 — 2026-11-30
             // 함께 써 본 사람이 최대화가 안 돼 답답하다고 했다. 창을 키울 수 있게 열고,
             // 커진 자리는 맵 타일이 먹는다(타일 칸이 FlowLayoutPanel이라 저절로 늘어난다).
             // 작은 화면에서도 쓰던 대로 되게 지금 크기를 최소로 박는다 — 더 줄면 칸이 겹친다.
@@ -168,7 +168,9 @@ namespace CS2PracticeHost
             AddRow(_team, ref x);
 
             _status.Location = new Point(20, 556);
-            _status.Size = new Size(940, 120);
+            // 안내가 일곱 줄이라 120에서는 마지막 줄 「방장이 메뉴로 나가면 서버가 닫혀요」가 잘려 있었다(2026-11-30 디렉터 「칸 키워서」).
+            // 모드·창작마당 안내가 붙으면 더 길어진다 — 확인기가 모드마다 들어가는지 잰다
+            _status.Size = new Size(940, 160);
             _status.BackColor = Theme.Note;
             _status.ForeColor = Theme.Text;
             _status.Padding = new Padding(12, 8, 12, 8);
@@ -176,7 +178,7 @@ namespace CS2PracticeHost
             Controls.Add(_status);
             Theme.Round(_status, 8);
 
-            _launch.Location = new Point(20, 690);
+            _launch.Location = new Point(20, 730);
             _launch.Size = new Size(440, 56);
             _launch.Font = Theme.UiFont(12, FontStyle.Bold);
             _launch.Click += OnLaunchClick;
@@ -185,7 +187,7 @@ namespace CS2PracticeHost
             Controls.Add(_launch);
             Theme.Round(_launch, 8);
 
-            _copyLink.Location = new Point(470, 690);
+            _copyLink.Location = new Point(470, 730);
             _copyLink.Size = new Size(280, 56);
             _copyLink.Font = Theme.UiFont(10, FontStyle.Bold);
             _copyLink.Click += OnCopyLinkClick;
@@ -193,7 +195,7 @@ namespace CS2PracticeHost
             Controls.Add(_copyLink);
             Theme.Round(_copyLink, 8);
 
-            _copyAddress.Location = new Point(760, 690);
+            _copyAddress.Location = new Point(760, 730);
             _copyAddress.Size = new Size(200, 56);
             _copyAddress.Click += OnCopyAddressClick;
             Theme.Flat(_copyAddress, Theme.Panel, Theme.Edge, Theme.SubText);

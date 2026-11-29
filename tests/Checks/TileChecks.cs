@@ -32,6 +32,7 @@ namespace CS2PracticeHost
             MarksMoveBetweenPcs();
             MapFilter();
             RescanOnlyWhenMapsChange();
+            StatusTextFits();
             TabsHaveTips();
             BrokenSettingsKept();
             WindowGrows();
@@ -146,7 +147,7 @@ namespace CS2PracticeHost
                           Math.Abs((title.Left + title.Width / 2) - form.ClientSize.Width / 2) <= 1, true);
 
                 // 작은 화면으로 되돌려도 쓰던 대로여야 한다
-                form.ClientSize = new Size(980, 770);
+                form.ClientSize = new Size(980, 810);
                 Relayout(form);
                 Report.Is("되돌리면 한 줄 개수도 돌아오나", PerRow(area), perRow);
                 MapTile back = area.Controls.OfType<MapTile>().First();
@@ -595,6 +596,44 @@ namespace CS2PracticeHost
             }
             Directory.Delete(Path.Combine(Cs2Paths.WorkshopDir, "4243"), true);
             Fake.WorkshopInfoCache("3070596071|Aim Botz|Classic", "555|Big Wingman Map|Wingman");
+        }
+
+        /// <summary>
+        /// 가운데 안내 칸이 꽉 차 마지막 줄이 안 보였다(2026-11-30). 모드마다 기본 맵·창작마당 맵을 골라 보고,
+        /// 붙는 안내까지 다 들어가는지 글 높이를 잰다. 두 언어 다.
+        /// </summary>
+        private static void StatusTextFits()
+        {
+            Report.Head("가운데 안내가 칸 안에 다 들어가나 (모드마다, 두 언어)");
+
+            foreach (string lang in new[] { "ko", "en" })
+            {
+                using (MainForm form = Open("casual", "de_dust2"))
+                {
+                    if (lang == "en") Peek.Click(form, "EN");
+                    Label status = Peek.Field<Label>(form, "_status");
+                    ComboBox mode = Peek.Field<ComboBox>(form, "_mode");
+                    ComboBox map = Peek.Field<ComboBox>(form, "_map");
+                    int room = status.ClientSize.Height - status.Padding.Vertical;
+                    int worst = 0;
+                    string worstAt = "";
+                    for (int m = 0; m < mode.Items.Count; m++)
+                    {
+                        mode.SelectedIndex = m;
+                        for (int i = 0; i < map.Items.Count; i++)
+                        {
+                            map.SelectedIndex = i;
+                            int need = TextRenderer.MeasureText(status.Text, status.Font,
+                                new Size(status.ClientSize.Width - status.Padding.Horizontal, int.MaxValue),
+                                TextFormatFlags.WordBreak).Height;
+                            if (need > worst) { worst = need; worstAt = mode.Text + " / " + map.Text; }
+                        }
+                    }
+                    Report.Note(lang + " 가장 긴 안내 " + worst + "px / 칸 " + room + "px — " + worstAt);
+                    Report.Is(lang + " 다 들어가나", worst <= room, true);
+                    mode.SelectedIndex = 0;
+                }
+            }
         }
 
         private static void TabsHaveTips()
