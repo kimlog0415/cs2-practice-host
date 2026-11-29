@@ -52,7 +52,20 @@ namespace CS2PracticeHost
                     Field<ComboBox>(form, "_kindFilter").SelectedIndex = 2;
                     Application.DoEvents();
                     Save(form, Path.Combine(outDir, lang + "-4-kind.png"));
+                    Field<ComboBox>(form, "_kindFilter").SelectedIndex = 5;   // 종류 안 단 맵 — 좁은 칸에 들어가나
+                    Application.DoEvents();
+                    Save(form, Path.Combine(outDir, lang + "-4b-unset.png"));
                     Field<ComboBox>(form, "_kindFilter").SelectedIndex = 0;
+                    Application.DoEvents();
+
+                    // 맵 목록이 바뀌었다는 첫 줄 — 상태 칸이 꽉 차 있어 넘치지 않나
+                    Fake.WorkshopMaps("3070596071=aim_botz", "555=de_big_wingman", "4243=de_more");
+                    Invoke(form, "RescanMaps", form, EventArgs.Empty);
+                    Application.DoEvents();
+                    Save(form, Path.Combine(outDir, lang + "-4c-changed.png"));
+                    Fake.ClearWorkshopMaps();
+                    Fake.WorkshopMaps("3070596071=aim_botz", "555=de_big_wingman");
+                    Invoke(form, "RescanMaps", form, EventArgs.Empty);
                     Application.DoEvents();
 
                     MapTile dust = Field<FlowLayoutPanel>(form, "_tileArea").Controls.OfType<MapTile>().First(t => t.Map.Id == "de_dust2");

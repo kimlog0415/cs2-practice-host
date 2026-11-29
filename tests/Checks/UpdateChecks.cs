@@ -84,8 +84,8 @@ namespace CS2PracticeHost
                 .GetField("_newerVersion", BindingFlags.Instance | BindingFlags.NonPublic)
                 .GetValue(form);
             string mine = (string)typeof(MainForm)
-                .GetProperty("MyVersion", BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(null, null);
+                .GetField("MyVersion", BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(null);
 
             Report.Is("덮는 판이 보이나", overlay.Visible, true);
             Report.Is("기억한 새 버전", kept, newer);

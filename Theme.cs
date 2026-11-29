@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -28,6 +30,26 @@ namespace CS2PracticeHost
         public static readonly Color BlueSoft = Color.FromArgb(142, 190, 232);
         public static readonly Color BlueFill = Color.FromArgb(30, 61, 92);   // 고른 왼쪽 탭 (#1E3D5C)
         public static readonly Color LinkFill = Color.FromArgb(23, 50, 75);   // 링크 버튼 (#17324B)
+
+        private static readonly Dictionary<string, Font> Fonts = new Dictionary<string, Font>();
+
+        /// <summary>
+        /// 화면 글꼴. 같은 크기·굵기는 하나를 같이 쓴다 — 탭을 고를 때마다, 타일을 그릴 때마다 새 글꼴을 만들고
+        /// 안 치워서 GDI 핸들이 쌓였다(2026-11-29 코드 점검). 크기는 0.25pt 단위로 맞춰 창을 끌어 키울 때
+        /// 크기마다 새로 생기지 않게 한다. 글꼴 이름이 언어를 따라 바뀌니 이름도 열쇠에 넣는다. 화면 스레드에서만 부른다.
+        /// </summary>
+        public static Font UiFont(float size, FontStyle style = FontStyle.Regular)
+        {
+            float rounded = (float)Math.Round(size * 4) / 4;
+            string key = Strings.UiFont + "|" + rounded + "|" + (int)style;
+            Font font;
+            if (!Fonts.TryGetValue(key, out font))
+            {
+                font = new Font(Strings.UiFont, rounded, style);
+                Fonts[key] = font;
+            }
+            return font;
+        }
 
         /// <summary>둥근 모서리 경로. 띠·버튼 모서리를 깎을 때 쓴다.</summary>
         public static GraphicsPath Rounded(Rectangle r, int radius)

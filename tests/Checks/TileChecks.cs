@@ -31,6 +31,7 @@ namespace CS2PracticeHost
             MapNotes();
             MarksMoveBetweenPcs();
             MapFilter();
+            RescanOnlyWhenMapsChange();
             TabsHaveTips();
             BrokenSettingsKept();
             WindowGrows();
@@ -549,8 +550,15 @@ namespace CS2PracticeHost
                           Peek.Field<FlowLayoutPanel>(form, "_tileArea").Controls.OfType<Label>().Any(), true);
 
                 search.Text = "";
-                kind.SelectedIndex = 4;   // 기타 — 표시 없는 맵도
-                Report.Is("기타에 표시 없는 맵(aim_botz)", shown().Split(',').Contains("aim_botz"), true);
+                kind.SelectedIndex = 4;   // 기타 — 기타로 단 맵만(종류 안 단 맵은 따로 생겼다)
+                Report.Is("기타에 종류 없는 맵(aim_botz)은 없나", shown().Split(',').Contains("aim_botz"), false);
+                kind.SelectedIndex = 5;   // 종류 없음
+                Report.Is("종류 없음에 aim_botz", shown().Split(',').Contains("aim_botz"), true);
+                Call(form, "SetMapKind", "workshop/3070596071/aim_botz", MapKind.Other);
+                Report.Is("종류를 달면 거기서 빠지나", shown().Split(',').Contains("aim_botz"), false);
+                kind.SelectedIndex = 4;
+                Report.Is("기타로 달면 기타에", shown().Split(',').Contains("aim_botz"), true);
+                Call(form, "SetMapKind", "workshop/3070596071/aim_botz", null);
                 kind.SelectedIndex = 3;   // 인질
                 Report.Is("인질에 aim_botz는 없나", shown().Split(',').Contains("aim_botz"), false);
                 kind.SelectedIndex = 0;
@@ -558,6 +566,35 @@ namespace CS2PracticeHost
 
                 Call(form, "SetMapNote", "workshop/3070596071/aim_botz", null);
             }
+        }
+
+        /// <summary>
+        /// 창을 다시 누를 때마다 타일이 깜빡였다 — 별 찍은 창작마당 맵이 앞으로 와 있어 순서가 달라 「바뀌었다」로 읽었다
+        /// (2026-11-29 디렉터). 맵이 그대로면 타일을 다시 만들지 않고, 바뀌면 다시 그리며 상태 칸에 알린다.
+        /// </summary>
+        private static void RescanOnlyWhenMapsChange()
+        {
+            Report.Head("맵이 그대로면 다시 그리지 않나, 바뀌면 알리나");
+
+            using (MainForm form = Open("casual", "de_dust2"))
+            {
+                Call(form, "ToggleFavorite", "workshop/555/de_big_wingman");   // 순서를 섞어 둔다
+                Call(form, "ToggleFavorite", "de_nuke");
+                MapTile first = Tiles(form)[0];
+                Call(form, "RescanMaps", form, EventArgs.Empty);
+                Report.Is("그대로면 같은 타일", ReferenceEquals(Tiles(form)[0], first), true);
+                Report.Is("그대로면 알림 없음", Peek.Field<Label>(form, "_status").Text.Contains("맵 목록 새로 고침"), false);
+
+                Fake.WorkshopMaps("3070596071=aim_botz", "555=de_big_wingman", "4243=de_more");
+                Fake.WorkshopInfoCache("3070596071|Aim Botz|Classic", "555|Big Wingman Map|Wingman", "4243|More Map|Classic");
+                Call(form, "RescanMaps", form, EventArgs.Empty);
+                Report.Is("바뀌면 알림", Peek.Field<Label>(form, "_status").Text.StartsWith("맵 목록 새로 고침 — 새 맵 1개"), true);
+
+                Call(form, "ToggleFavorite", "de_nuke");
+                Call(form, "ToggleFavorite", "workshop/555/de_big_wingman");
+            }
+            Directory.Delete(Path.Combine(Cs2Paths.WorkshopDir, "4243"), true);
+            Fake.WorkshopInfoCache("3070596071|Aim Botz|Classic", "555|Big Wingman Map|Wingman");
         }
 
         private static void TabsHaveTips()

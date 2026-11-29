@@ -36,7 +36,9 @@ namespace CS2PracticeHost
         private readonly TextBox _search = new TextBox();
         private readonly Label _kindFilterLabel = new Label();
         private readonly ComboBox _kindFilter = new Theme.DarkCombo();
-        private static readonly string[] KindFilterValues = { null, MapKind.Bomb1, MapKind.Bomb2, MapKind.Hostage, MapKind.Other };
+        /// <summary>거르기에만 쓰는 값 — 설정 파일엔 안 남는다.</summary>
+        private const string KindUnset = "unset";
+        private static readonly string[] KindFilterValues = { null, MapKind.Bomb1, MapKind.Bomb2, MapKind.Hostage, MapKind.Other, KindUnset };
 
         /// <summary>지금 타일 칸에 보이는 쪽. 기본 맵과 창작마당을 왼쪽 탭으로 갈라 하나씩 보여 준다.</summary>
         private bool _showWorkshop;
@@ -60,7 +62,8 @@ namespace CS2PracticeHost
 
         /// <summary>줄 이름은 언어를 바꿀 때 다시 써야 하므로 들고 있는다.</summary>
         private readonly List<Label> _rowLabels = new List<Label>();
-        private ComboBox[] RowBoxes { get { return new[] { _bots, _level, _team }; } }
+        private ComboBox[] _rowBoxes;
+        private ComboBox[] RowBoxes { get { return _rowBoxes ?? (_rowBoxes = new[] { _bots, _level, _team }); } }   // 창 크기를 바꿀 때마다 불린다
 
         private GameMap[] _maps = new GameMap[0];
         private bool _loading = true;
@@ -104,8 +107,8 @@ namespace CS2PracticeHost
         private void BuildLayout()
         {
             // 포터블 exe라 설치 목록에도 안 뜬다. 쓰는 판이 몇인지 볼 곳이 창 제목뿐이다
-            Text = Program.Title + " " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
-            Font = new Font(Strings.UiFont, 10);
+            Text = Program.Title + " " + MyVersion;
+            Font = Theme.UiFont(10);
             ClientSize = new Size(980, 770);
             // 함께 써 본 사람이 최대화가 안 돼 답답하다고 했다. 창을 키울 수 있게 열고,
             // 커진 자리는 맵 타일이 먹는다(타일 칸이 FlowLayoutPanel이라 저절로 늘어난다).
@@ -128,13 +131,13 @@ namespace CS2PracticeHost
             _banner.Size = new Size(344, 32);
             _banner.TextAlign = ContentAlignment.MiddleLeft;
             _banner.Padding = new Padding(12, 0, 0, 0);
-            _banner.Font = new Font(Strings.UiFont, 9.5f, FontStyle.Bold);
+            _banner.Font = Theme.UiFont(9.5f, FontStyle.Bold);
             Controls.Add(_banner);
             Theme.Round(_banner, 16);
 
             _lang.Location = new Point(888, 12);
             _lang.Size = new Size(36, 32);
-            _lang.Font = new Font(Strings.UiFont, 9, FontStyle.Bold);
+            _lang.Font = Theme.UiFont(9, FontStyle.Bold);
             _lang.TabStop = false;
             _lang.Click += OnLangClick;
             Theme.Flat(_lang, Theme.Panel, Theme.Edge, Theme.Text);
@@ -143,7 +146,7 @@ namespace CS2PracticeHost
             _help.Text = "?";
             _help.Location = new Point(928, 12);
             _help.Size = new Size(32, 32);
-            _help.Font = new Font(Strings.UiFont, 11, FontStyle.Bold);
+            _help.Font = Theme.UiFont(11, FontStyle.Bold);
             _help.TabStop = false;
             _help.Click += OnHelpClick;
             Theme.Flat(_help, Theme.Panel, Theme.Edge, Theme.Text);
@@ -169,13 +172,13 @@ namespace CS2PracticeHost
             _status.BackColor = Theme.Note;
             _status.ForeColor = Theme.Text;
             _status.Padding = new Padding(12, 8, 12, 8);
-            _status.Font = new Font(Strings.UiFont, 9.5f);
+            _status.Font = Theme.UiFont(9.5f);
             Controls.Add(_status);
             Theme.Round(_status, 8);
 
             _launch.Location = new Point(20, 690);
             _launch.Size = new Size(440, 56);
-            _launch.Font = new Font(Strings.UiFont, 12, FontStyle.Bold);
+            _launch.Font = Theme.UiFont(12, FontStyle.Bold);
             _launch.Click += OnLaunchClick;
             Theme.Flat(_launch, Theme.Gold, Theme.Gold, Theme.OnGold);
             _launch.FlatAppearance.BorderSize = 0;
@@ -184,7 +187,7 @@ namespace CS2PracticeHost
 
             _copyLink.Location = new Point(470, 690);
             _copyLink.Size = new Size(280, 56);
-            _copyLink.Font = new Font(Strings.UiFont, 10, FontStyle.Bold);
+            _copyLink.Font = Theme.UiFont(10, FontStyle.Bold);
             _copyLink.Click += OnCopyLinkClick;
             Theme.Flat(_copyLink, Theme.LinkFill, Theme.Blue, Theme.Text);
             Controls.Add(_copyLink);
@@ -289,10 +292,37 @@ namespace CS2PracticeHost
             if (size == _tileSize) return;
 
             _tileSize = size;
-            foreach (MapTile tile in _tileArea.Controls.OfType<MapTile>()) tile.Size = size;
+            // 타일마다 크기를 바꿀 때마다 칸이 줄을 다시 세지 않게 묶는다 — 최대화에서 타일 수만큼 다시 셌다
+            _tileArea.SuspendLayout();
+            foreach (MapTile tile in Tiles) tile.Size = size;
+            _tileArea.ResumeLayout(true);
         }
 
         private Size _tileSize;
+
+        /// <summary>
+        /// 최대화·되돌리기는 창이 한 번에 크게 바뀐다. 칸마다 제자리를 찾는 동안 그리면 깨진 모습이 잠깐 보였다가
+        /// 맞춰졌다(2026-11-29 디렉터). 그동안은 그리지 않고, 다 맞춘 뒤 창 전체를 한 번에 그린다.
+        /// 끌어서 크기를 바꾸는 것은 따라 그려야 해서 건드리지 않는다.
+        /// </summary>
+        protected override void WndProc(ref Message m)
+        {
+            const int WM_SYSCOMMAND = 0x0112, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120;
+            int command = m.Msg == WM_SYSCOMMAND ? (int)((long)m.WParam & 0xFFF0) : 0;
+            if ((command != SC_MAXIMIZE && command != SC_RESTORE) || !IsHandleCreated || WindowState == FormWindowState.Minimized)
+            {
+                base.WndProc(ref m);
+                return;
+            }
+
+            Native.SetRedraw(this, false);
+            try { base.WndProc(ref m); }
+            finally
+            {
+                Native.SetRedraw(this, true);
+                Native.RedrawAll(this);
+            }
+        }
 
         /// <summary>
         /// 새 판 알림. 띠 아래 한 줄로 두니 놓치고 지나가서 창을 덮는 판으로 바꿨다(2026-10-17 디렉터 지시).
@@ -348,11 +378,30 @@ namespace CS2PracticeHost
             Controls.Add(_update);
         }
 
+        /// <summary>
+        /// 글꼴이 언어를 따라 바뀌니(맑은 고딕 / Segoe UI) 언어를 바꿀 때 전부 다시 단다. 전에는 몇 칸만 다시 달고
+        /// 크기도 처음과 달라(띠 9.5→10, ▶ 12→11), 언어를 한 번 바꾸면 상태 칸·링크 버튼·줄 이름은 옛 글꼴로 남았다
+        /// (2026-11-29 코드 점검). 크기는 여기 한곳에서 정한다.
+        /// </summary>
+        private void ApplyFonts()
+        {
+            Font = Theme.UiFont(10);
+            _banner.Font = Theme.UiFont(9.5f, FontStyle.Bold);
+            _lang.Font = Theme.UiFont(9, FontStyle.Bold);
+            _help.Font = Theme.UiFont(11, FontStyle.Bold);
+            _status.Font = Theme.UiFont(9.5f);
+            _launch.Font = Theme.UiFont(12, FontStyle.Bold);
+            _copyLink.Font = Theme.UiFont(10, FontStyle.Bold);
+            foreach (Label caption in _rowLabels.Concat(new[] { _searchLabel, _kindFilterLabel }))
+                caption.Font = Theme.UiFont(8.5f);
+            SetUpdateFonts();
+        }
+
         private void SetUpdateFonts()
         {
-            _updateTitle.Font = new Font(Strings.UiFont, 15, FontStyle.Bold);
-            _updateVersions.Font = new Font(Strings.UiFont, 12, FontStyle.Bold);
-            _updateGet.Font = new Font(Strings.UiFont, 11, FontStyle.Bold);
+            _updateTitle.Font = Theme.UiFont(15, FontStyle.Bold);
+            _updateVersions.Font = Theme.UiFont(12, FontStyle.Bold);
+            _updateGet.Font = Theme.UiFont(11, FontStyle.Bold);
         }
 
         /// <summary>
@@ -384,7 +433,7 @@ namespace CS2PracticeHost
                 caption.AutoSize = true;
                 caption.ForeColor = Theme.SubText;
                 caption.BackColor = Color.Transparent;
-                caption.Font = new Font(Strings.UiFont, 8.5f);
+                caption.Font = Theme.UiFont(8.5f);
                 Controls.Add(caption);
             }
             _searchLabel.Location = new Point(20, y + 4);
@@ -434,6 +483,7 @@ namespace CS2PracticeHost
             _thumb.BackColor = Theme.Edge;
             _thumb.Cursor = Cursors.Hand;
             _thumb.Visible = false;
+            Theme.Round(_thumb, 3);
             _thumb.MouseDown += (s, e) => { _dragFrom = e.Y; };
             _thumb.MouseMove += OnThumbDrag;
             _thumb.MouseUp += (s, e) => { _dragFrom = -1; };
@@ -455,7 +505,9 @@ namespace CS2PracticeHost
             if (!_tileHost.RectangleToScreen(_tileHost.ClientRectangle).Contains(Cursor.Position)) return false;
 
             int delta = (short)((long)m.WParam >> 16);
-            ScrollTilesBy(-delta / 120 * (MapTile.TileHeight + 6) / 2);
+            // 휠 한 칸(120)에 타일 반 줄. 나누기를 나중에 한다 — 먼저 나누면 터치패드의 작은 움직임(120 미만)이 0이 돼 안 움직였다
+            int row = (_tileSize.IsEmpty ? MapTile.TileHeight : _tileSize.Height) + 6;
+            ScrollTilesBy(-delta * row / 240);
             return true;
         }
 
@@ -477,8 +529,7 @@ namespace CS2PracticeHost
 
             int height = Math.Max(36, view * view / content);
             int top = (-_tileArea.AutoScrollPosition.Y) * (view - height - 8) / (content - view) + 4;
-            _thumb.SetBounds(_tileHost.Width - 10, top, 6, height);
-            Theme.Round(_thumb, 3);
+            _thumb.SetBounds(_tileHost.Width - 10, top, 6, height);   // 모서리는 크기가 바뀌면 Theme.Round가 다시 깎는다
             _thumb.Visible = true;
         }
 
@@ -496,7 +547,7 @@ namespace CS2PracticeHost
         private void ShowKind(bool workshop)
         {
             if (workshop && !_maps.Any(m => m.IsWorkshop)) return;   // 이 모드에 맞는 창작마당 맵이 없다
-            if (workshop == _showWorkshop) { RescanWorkshop(this, EventArgs.Empty); return; }
+            if (workshop == _showWorkshop) { RescanMaps(this, EventArgs.Empty); return; }
             _showWorkshop = workshop;
             RenderTiles();
             SyncTileSelection();
@@ -509,7 +560,7 @@ namespace CS2PracticeHost
             var text = new Label
             {
                 Location = new Point(x, 504), AutoSize = true,
-                ForeColor = Theme.SubText, BackColor = Color.Transparent, Font = new Font(Strings.UiFont, 8.5f),
+                ForeColor = Theme.SubText, BackColor = Color.Transparent, Font = Theme.UiFont(8.5f),
             };
             Controls.Add(text);
             _rowLabels.Add(text);
@@ -567,13 +618,13 @@ namespace CS2PracticeHost
             }
 
             int titleEnd;
-            using (var title = new Font(Strings.UiFont, 13, FontStyle.Bold))
+            Font title = Theme.UiFont(13, FontStyle.Bold);
             {
                 TextRenderer.DrawText(g, "CS2 PRACTICE HOST", title, new Point(54, 16), Theme.Text);
                 // 글꼴이 언어를 따라 바뀌어(맑은 고딕 / Segoe UI) 제목 폭이 달라진다. 판 번호는 제목 끝에 붙인다
                 titleEnd = 54 + TextRenderer.MeasureText(g, "CS2 PRACTICE HOST", title).Width;
             }
-            using (var small = new Font(Strings.UiFont, 8))
+            Font small = Theme.UiFont(8);
             {
                 var chip = new Rectangle(titleEnd + 4, 19, 44, 18);
                 using (GraphicsPath path = Theme.Rounded(chip, 4))
@@ -601,7 +652,7 @@ namespace CS2PracticeHost
             int keep = Math.Max(0, _kindFilter.SelectedIndex);
             _filling = true;
             _kindFilter.Items.Clear();
-            _kindFilter.Items.AddRange(new object[] { Strings.FilterAll, Strings.FilterBomb1, Strings.FilterBomb2, Strings.MarkHostage, Strings.FilterOther });
+            _kindFilter.Items.AddRange(new object[] { Strings.FilterAll, Strings.FilterBomb1, Strings.FilterBomb2, Strings.MarkHostage, Strings.FilterOther, Strings.FilterUnset });
             _kindFilter.SelectedIndex = keep;
             _filling = false;
 
@@ -631,35 +682,48 @@ namespace CS2PracticeHost
             foreach (ComboBox box in new[] { _map, _bots, _level, _team })
                 box.SelectedIndexChanged += (s, e) => SaveAll();
 
-            // Steam에서 새로 구독하고 돌아오면 창이 다시 앞으로 온다 — 그때 폴더를 다시 본다
-            Activated += RescanWorkshop;
+            // Steam에서 새로 구독하거나 게임을 업데이트하고 돌아오면 창이 다시 앞으로 온다 — 그때 맵을 다시 본다
+            Activated += RescanMaps;
         }
 
         /// <summary>
-        /// 앱을 켜 둔 채 Steam에서 새로 구독한 창작마당 맵이 바로 보이게 폴더를 다시 본다.
+        /// 앱을 켜 둔 채 Steam에서 새로 구독한 창작마당 맵·게임 업데이트로 생기거나 빠진 기본 맵이 바로 보이게 다시 본다.
         /// 창이 앞으로 올 때와 지금 탭을 한 번 더 누를 때 부른다.
-        /// 달라진 게 없으면 손대지 않는다 — 부를 때마다 타일이 깜빡이지 않게.
+        /// 무엇이 있는지만 맞춰 본다 — 순서로 맞춰 보니 별 찍은 창작마당 맵이 앞으로 와 있어 늘 「달라졌다」가 나와,
+        /// 창을 다시 누를 때마다 타일이 깜빡였다(2026-11-29 디렉터). 달라졌으면 다시 그리고 상태 칸에 한 줄 알린다.
         /// </summary>
-        private void RescanWorkshop(object sender, EventArgs e)
+        private void RescanMaps(object sender, EventArgs e)
         {
-            if (_mode.SelectedIndex < 0) return;
+            if (_mode.SelectedIndex < 0 || _launching) return;
 
-            string[] now = WorkshopMaps.For(SelectedMode).Select(m => m.Id).ToArray();
-            string[] shown = _maps.Where(m => m.IsWorkshop).Select(m => m.Id).ToArray();
-            if (now.SequenceEqual(shown)) return;
+            var now = new HashSet<string>(InstalledMaps().Select(m => m.Id));
+            var shown = new HashSet<string>(_maps.Select(m => m.Id));
+            if (now.SetEquals(shown)) return;
 
-            GameMap keep = SelectedMap;
-            bool viewing = _showWorkshop;
-            bool wasLoading = _loading;
-            _loading = true;
-            FillMaps(keep != null ? keep.Id : null);
-            _loading = wasLoading;
+            int added = now.Count(id => !shown.Contains(id));
+            int removed = shown.Count(id => !now.Contains(id));
+            RefillKeepingView();
+
+            _savedHead = Strings.MapsChanged(added, removed);
             SaveAll();
-
-            // 창작마당 칸을 보다가 새 맵이 생겼으면 그 칸에 머문다 — 고른 맵 쪽으로 튀면 새 맵이 안 보인다
-            if (viewing != _showWorkshop) ShowKind(viewing);
+            _savedHead = null;
 
             LookUpWorkshopIfAny();   // 새로 받은 맵의 제목·태그 — 모르는 번호만 묻는다
+        }
+
+        /// <summary>상태 칸 첫 줄의 「저장됐어요!」 자리에 한 번만 쓸 글. SaveAll이 읽는다.</summary>
+        private string _savedHead;
+
+        /// <summary>이 PC에 깔린 기본 맵 + 받아 둔 창작마당 맵 중 지금 모드에 맞는 것. 별 찍은 맵이 앞.</summary>
+        private GameMap[] InstalledMaps()
+        {
+            // 받아 둔 창작마당 맵은 제작자가 단 태그로 걸러 그 모드에 맞는 것만 붙인다
+            // 별 찍은 맵이 각 칸 맨 앞에, 나머지는 원래 순서(디렉터 선택). OrderBy는 같은 값끼리 순서를 지킨다
+            return BuiltInMaps.For(SelectedMode)
+                .Where(m => File.Exists(Path.Combine(Cs2Paths.MapsDir, m.Id + ".vpk")))
+                .Concat(WorkshopMaps.For(SelectedMode))
+                .OrderBy(m => _settings.IsFavorite(m.Id) ? 0 : 1)
+                .ToArray();
         }
 
         /// <summary>맵을 뺀 나머지 목록. 언어를 바꾸면 보이는 이름이 달라지므로 다시 채운다.</summary>
@@ -705,13 +769,7 @@ namespace CS2PracticeHost
         /// <summary>설치된 맵만 보여준다. 모드를 바꿔도 같은 맵이 있으면 유지한다.</summary>
         private void FillMaps(string wantedId)
         {
-            // 받아 둔 창작마당 맵은 제작자가 단 태그로 걸러 그 모드에 맞는 것만 붙인다
-            // 별 찍은 맵이 각 칸 맨 앞에, 나머지는 원래 순서(디렉터 선택). OrderBy는 같은 값끼리 순서를 지킨다
-            _maps = BuiltInMaps.For(SelectedMode)
-                .Where(m => File.Exists(Path.Combine(Cs2Paths.MapsDir, m.Id + ".vpk")))
-                .Concat(WorkshopMaps.For(SelectedMode))
-                .OrderBy(m => _settings.IsFavorite(m.Id) ? 0 : 1)
-                .ToArray();
+            _maps = InstalledMaps();
 
             _map.Items.Clear();
             foreach (GameMap m in _maps) _map.Items.Add(m.Name);
@@ -770,7 +828,7 @@ namespace CS2PracticeHost
 
         private void OnTabClick(int index)
         {
-            if (index == _mode.SelectedIndex) { RescanWorkshop(this, EventArgs.Empty); return; }
+            if (index == _mode.SelectedIndex) { RescanMaps(this, EventArgs.Empty); return; }
             _mode.SelectedIndex = index;   // OnModeChanged가 맵 타일을 다시 채운다
         }
 
@@ -781,12 +839,9 @@ namespace CS2PracticeHost
                 var tab = (RadioButton)_tabs.Controls[i];
                 tab.Checked = i == _mode.SelectedIndex;
                 tab.ForeColor = tab.Checked ? Theme.Gold : Theme.SubText;
-                tab.Font = new Font(Strings.UiFont, 10.5f, tab.Checked ? FontStyle.Bold : FontStyle.Regular);
+                tab.Font = Theme.UiFont(10.5f, tab.Checked ? FontStyle.Bold : FontStyle.Regular);
             }
         }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
 
         /// <summary>
         /// 빈 칸에 흐린 안내 글(EM_SETCUEBANNER). 비어 있는 「찾기」 칸은 무엇을 치는 곳인지 안 보였다(2026-11-29 처음 보는 눈).
@@ -794,9 +849,8 @@ namespace CS2PracticeHost
         /// </summary>
         private static void SetCue(TextBox box, string cue)
         {
-            const int EM_SETCUEBANNER = 0x1501;
-            if (box.IsHandleCreated) SendMessage(box.Handle, EM_SETCUEBANNER, (IntPtr)1, cue);
-            else box.HandleCreated += (s, e) => SendMessage(box.Handle, EM_SETCUEBANNER, (IntPtr)1, cue);
+            if (box.IsHandleCreated) Native.SetCue(box, cue);
+            else box.HandleCreated += (s, e) => Native.SetCue(box, cue);
         }
 
         /// <summary>언어를 바꿀 때 종류 칸을 다시 채우는 동안은 거르기를 다시 돌리지 않는다.</summary>
@@ -817,7 +871,8 @@ namespace CS2PracticeHost
 
         /// <summary>
         /// 찾기 — 이름(한·영)·맵 파일 이름·메모에서 대소문자 없이. 종류 — 단 표시가 먼저, 없으면 이름 앞부분 짐작.
-        /// 짐작한 폭탄 맵(`de_`)은 지점 수를 모르지만 거의 2곳이라 「2곳」에 넣는다. 「기타」에는 표시 없는 맵도 넣는다.
+        /// 짐작한 폭탄 맵(`de_`)은 지점 수를 모르지만 거의 2곳이라 「2곳」에 넣는다. 「종류 없음」은 직접 단 종류가 없는 맵
+        /// (짐작 딱지만 있는 맵 포함) — 그게 생기며 「기타」는 기타로 단 맵만 남겼다(2026-11-29 디렉터).
         /// </summary>
         private bool PassesFilter(GameMap map)
         {
@@ -831,9 +886,10 @@ namespace CS2PracticeHost
             int pick = _kindFilter.SelectedIndex;
             if (pick <= 0) return true;
             string want = KindFilterValues[pick];
-            string kind = _settings.KindOf(map.Id) ?? MapKind.Guess(map);
+            string chosen = _settings.KindOf(map.Id);
+            if (want == KindUnset) return chosen == null;
+            string kind = chosen ?? MapKind.Guess(map);
             if (kind == MapKind.Bomb) kind = MapKind.Bomb2;
-            if (want == MapKind.Other) return kind == MapKind.Other || kind == null;
             return kind == want;
         }
 
@@ -841,7 +897,8 @@ namespace CS2PracticeHost
         private void RenderTiles()
         {
             _tileArea.SuspendLayout();
-            foreach (Control old in _tileArea.Controls.Cast<Control>().ToArray()) old.Dispose();
+            // 말풍선(_tips)은 단 컨트롤을 붙잡고 있어서, 떼지 않고 버리면 다시 그릴 때마다 옛 타일이 쌓였다
+            foreach (Control old in _tileArea.Controls.Cast<Control>().ToArray()) { _tips.SetToolTip(old, null); old.Dispose(); }
             _tileArea.Controls.Clear();
 
             for (int i = 0; i < _maps.Length; i++)
@@ -895,7 +952,7 @@ namespace CS2PracticeHost
                 kind.FlatAppearance.CheckedBackColor = Theme.BlueFill;
                 kind.FlatAppearance.BorderColor = kind.Checked ? Theme.Blue : Theme.Edge;
                 kind.ForeColor = kind.Checked ? Theme.Text : Theme.SubText;
-                kind.Font = new Font(Strings.UiFont, 10, kind.Checked ? FontStyle.Bold : FontStyle.Regular);
+                kind.Font = Theme.UiFont(10, kind.Checked ? FontStyle.Bold : FontStyle.Regular);
             }
         }
 
@@ -909,7 +966,7 @@ namespace CS2PracticeHost
             else tile.SetKind(MapKind.Guess(tile.Map), true);
         }
 
-        /// <summary>별을 찍으면 그 맵이 칸 맨 앞으로 간다. 보던 칸·고른 맵은 그대로.</summary>
+        /// <summary>별을 찍으면 그 맵이 칸 맨 앞으로 간다. 보던 칸·고른 맵·스크롤 자리는 그대로.</summary>
         private void ToggleFavorite(string mapId)
         {
             _settings.ToggleFavorite(mapId);
@@ -917,16 +974,40 @@ namespace CS2PracticeHost
             RefillKeepingView();
         }
 
+        /// <summary>
+        /// 목록을 다시 채우되 보던 것은 그대로 둔다 — 보던 칸(기본/창작마당), 고른 맵, 스크롤 자리.
+        /// 별을 끄면 고른 맵 쪽으로 화면이 튀었다(다시 채우며 고른 타일로 내려 주는 것이 여기서도 돌아서, 2026-11-29 디렉터).
+        /// 다 그릴 때까지 칸을 안 그려 중간 모습이 깜빡이지 않게 한다.
+        /// </summary>
         private void RefillKeepingView()
         {
             GameMap keep = SelectedMap;
             bool viewing = _showWorkshop;
+            int scroll = -_tileArea.AutoScrollPosition.Y;
             bool wasLoading = _loading;
             _loading = true;
-            FillMaps(keep != null ? keep.Id : null);
-            _loading = wasLoading;
-            if (viewing != _showWorkshop) ShowKind(viewing);
+            _holdScroll = true;
+            Native.SetRedraw(_tileArea, false);
+            try
+            {
+                FillMaps(keep != null ? keep.Id : null);
+                // 창작마당 칸을 보다가 새 맵이 생겼으면 그 칸에 머문다 — 고른 맵 쪽으로 튀면 새 맵이 안 보인다
+                if (viewing != _showWorkshop) ShowKind(viewing);
+                _tileArea.PerformLayout();
+                _tileArea.AutoScrollPosition = new Point(0, scroll);
+                ScrollTilesBy(0);   // 칸이 줄었으면 끝에 맞춘다
+            }
+            finally
+            {
+                _holdScroll = false;
+                _loading = wasLoading;
+                Native.SetRedraw(_tileArea, true);
+                _tileArea.Invalidate(true);
+            }
         }
+
+        /// <summary>RefillKeepingView 동안은 고른 타일로 스크롤하지 않는다.</summary>
+        private bool _holdScroll;
 
         private ContextMenuStrip _kindMenu;
 
@@ -989,6 +1070,8 @@ namespace CS2PracticeHost
             _settings.SetKind(mapId, kind);
             _settings.Save();
             foreach (MapTile tile in Tiles.Where(t => t.Map.Id == mapId)) ApplyKind(tile);
+            // 종류로 거르는 중이면 그 맵이 남을지가 바뀐다 — 「종류 없음」에서 종류를 달면 거기서 빠져야 한다
+            if (Filtering) RefillKeepingView();
         }
 
         private void ExportMarks()
@@ -1039,6 +1122,7 @@ namespace CS2PracticeHost
             _settings.SetNote(mapId, note);
             _settings.Save();
             foreach (MapTile tile in Tiles.Where(t => t.Map.Id == mapId)) ApplyNote(tile);
+            if (Filtering) RefillKeepingView();   // 메모로 찾는 중이면 맞는지가 바뀐다
         }
 
         /// <summary>한 줄 메모 창. 비우고 저장하면 지운 것으로 본다.</summary>
@@ -1054,7 +1138,7 @@ namespace CS2PracticeHost
                 dialog.ShowInTaskbar = false;
                 dialog.BackColor = Theme.Panel;
                 dialog.ForeColor = Theme.Text;
-                dialog.Font = new Font(Strings.UiFont, 10);
+                dialog.Font = Theme.UiFont(10);
                 dialog.ClientSize = new Size(420, 150);
 
                 var hint = new Label { Text = Strings.NoteHint, ForeColor = Theme.SubText, AutoSize = false,
@@ -1088,7 +1172,7 @@ namespace CS2PracticeHost
             foreach (MapTile tile in Tiles)
             {
                 tile.Selected = selected != null && tile.Map.Id == selected.Id;
-                if (tile.Selected) ScrollTo(tile);
+                if (tile.Selected && !_holdScroll) ScrollTo(tile);
             }
         }
 
@@ -1145,12 +1229,7 @@ namespace CS2PracticeHost
             bool wasLoading = _loading;
             _loading = true;
 
-            Font = new Font(Strings.UiFont, 10);
-            _banner.Font = new Font(Strings.UiFont, 10, FontStyle.Bold);
-            _lang.Font = new Font(Strings.UiFont, 9, FontStyle.Bold);
-            _help.Font = new Font(Strings.UiFont, 11, FontStyle.Bold);
-            _launch.Font = new Font(Strings.UiFont, 11, FontStyle.Bold);
-            SetUpdateFonts();
+            ApplyFonts();
 
             SetStaticText();
             FillChoices();
@@ -1204,7 +1283,7 @@ namespace CS2PracticeHost
             if (map.IsWorkshop) note += Strings.WorkshopF10Note;
             if (mode.Key != "wingman" && Cs2Watcher.ServerIsInWingman()) note += Strings.WingmanLeaveF10Note;
             note += Notices.For(mode.Key, map.IsWorkshop);
-            _status.Text = _savedText = Strings.Saved(mode.Name, map.Name, note);
+            _status.Text = _savedText = Strings.Saved(mode.Name, map.Name, note, _savedHead);
         }
 
         /// <summary>
@@ -1504,10 +1583,8 @@ namespace CS2PracticeHost
             if (_status.Text == _savedText) SaveAll();
         }
 
-        private static string MyVersion
-        {
-            get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(3); }
-        }
+        /// <summary>머리 그림을 그릴 때마다 읽던 것을 한 번만 읽는다.</summary>
+        private static readonly string MyVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
         /// <summary>열었으면 true. 못 열면 주소를 복사하고 알린 뒤 false.</summary>
         private bool OpenInBrowser(string url)

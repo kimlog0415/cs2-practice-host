@@ -31,6 +31,12 @@ namespace CS2PracticeHost
 
         public readonly GameMap Map;
         private Image _picture;
+
+        /// <summary>
+        /// 지금 타일 크기로 줄여 둔 그림. 고급 보간(HighQualityBicubic)은 비싸서 마우스를 올릴 때마다 다시 하면
+        /// 타일이 많을 때 창 크기를 바꾸는 동안 화면이 늦게 따라왔다. 크기가 바뀔 때만 다시 만든다.
+        /// </summary>
+        private Bitmap _scaled;
         private bool _selected;
         private bool _hover;
         private bool _favorite;
@@ -133,7 +139,35 @@ namespace CS2PracticeHost
         public void ReloadPicture()
         {
             _picture = Thumbs.Of(Map);
+            DropScaled();
             Invalidate();
+        }
+
+        private void DropScaled()
+        {
+            if (_scaled != null) _scaled.Dispose();
+            _scaled = null;
+        }
+
+        private void DrawPicture(Graphics g)
+        {
+            if (_scaled == null || _scaled.Size != Size)
+            {
+                DropScaled();
+                _scaled = new Bitmap(Width, Height);
+                using (Graphics sg = Graphics.FromImage(_scaled))
+                {
+                    sg.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    sg.DrawImage(_picture, Fit(_picture.Size, new Rectangle(0, 0, Width, Height)));
+                }
+            }
+            g.DrawImageUnscaled(_scaled, 0, 0);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) DropScaled();
+            base.Dispose(disposing);
         }
 
         protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
@@ -143,11 +177,10 @@ namespace CS2PracticeHost
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             var box = new Rectangle(0, 0, Width, Height);
 
             // 그림을 칸 가득 깔고 아래를 어둡게 덮어 이름을 그 위에 쓴다. 그림이 아직 없으면 맵마다 정한 색
-            if (_picture != null) g.DrawImage(_picture, Fit(_picture.Size, box));
+            if (_picture != null) DrawPicture(g);
             else using (var back = new SolidBrush(ColorOf(Map.Id))) g.FillRectangle(back, box);
 
             float sc = UiScale;
@@ -161,8 +194,8 @@ namespace CS2PracticeHost
             // 왼쪽 아래 종류 딱지, 그 뒤에 이름
             int nameX = (int)(8 * sc);
             if (_kind != null) nameX += DrawKind(g, new Point(nameX, Height - (int)(24 * sc))) + (int)(5 * sc);
-            using (var font = new Font(Strings.UiFont, 9 * sc, _selected ? FontStyle.Bold : FontStyle.Regular))
-                TextRenderer.DrawText(g, Map.TileName, font,
+            Font nameFont = Theme.UiFont(9 * sc, _selected ? FontStyle.Bold : FontStyle.Regular);
+            TextRenderer.DrawText(g, Map.TileName, nameFont,
                     new Rectangle(nameX, Height - (int)(26 * sc), Width - nameX - (int)(8 * sc), (int)(22 * sc)), Theme.Text,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                     TextFormatFlags.SingleLine);
@@ -201,7 +234,7 @@ namespace CS2PracticeHost
             float sc = UiScale;
             int pad = (int)(4 * sc);
             int maxWidth = StarBox.Left - pad * 2;
-            using (var font = new Font(Strings.UiFont, 8.5f * sc))
+            Font font = Theme.UiFont(8.5f * sc);
             {
                 const TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
                                               TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine |
@@ -256,8 +289,7 @@ namespace CS2PracticeHost
                     g.FillEllipse(fill, icon.X + 11 * sc, icon.Y - 1 * sc, 4 * sc, 4 * sc);    // 불꽃
                     string sites = _kind == MapKind.Bomb1 ? "1" : _kind == MapKind.Bomb2 ? "2" : null;
                     if (sites == null) return icon.Width;
-                    using (var font = new Font(Strings.UiFont, 8 * sc, FontStyle.Bold))
-                        TextRenderer.DrawText(g, sites, font, new Point(icon.Right, icon.Y + 1), ink);
+                    TextRenderer.DrawText(g, sites, Theme.UiFont(8 * sc, FontStyle.Bold), new Point(icon.Right, icon.Y + 1), ink);
                     return (int)(24 * sc);
                 }
                 if (_kind == MapKind.Hostage)

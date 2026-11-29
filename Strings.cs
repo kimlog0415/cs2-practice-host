@@ -63,7 +63,8 @@ namespace CS2PracticeHost
         public static string FilterBomb1 { get { return T("폭탄 1곳", "Bomb · 1"); } }
         public static string FilterBomb2 { get { return T("폭탄 2곳", "Bomb · 2"); } }
         public static string FilterOther { get { return T("기타", "Other"); } }
-        public static string FilterKindTip { get { return T("「폭탄 2곳」에는 흐린 폭탄 딱지(de_로 짐작한 맵)도, 「기타」에는 표시 없는 맵도 들어가요", "\"Bomb · 2\" also includes maps guessed from de_ (faint bomb mark); \"Other\" also includes unmarked maps"); } }
+        public static string FilterUnset { get { return T("종류 없음", "No type"); } }
+        public static string FilterKindTip { get { return T("「폭탄 2곳」에는 흐린 폭탄 딱지(de_로 짐작한 맵)도 들어가요. 「종류 없음」은 종류를 직접 안 단 맵만 보여요", "\"Bomb · 2\" also includes maps guessed from de_ (faint bomb mark). \"No type\" shows only maps you have not given a type"); } }
         public static string FilterNoMatch { get { return T("맞는 맵이 없어요", "No maps match"); } }
 
         // 별·종류·메모를 다른 PC로 옮기기(2026-11-28 디렉터)
@@ -171,20 +172,34 @@ namespace CS2PracticeHost
 
         // ---------- 가운데 안내 ----------
 
-        public static string Saved(string mode, string map, string note)
+        /// <summary>head가 있으면 「저장됐어요!」 자리에 그 글을 쓴다(맵 목록이 바뀌었다는 알림 등). 줄 수는 그대로다 — 칸이 꽉 찼다.</summary>
+        public static string Saved(string mode, string map, string note, string head = null)
         {
             return T(
-                "저장됐어요!  (" + mode + " / " + map + ")" + note + "\n\n" +
+                (head ?? "저장됐어요!") + "  (" + mode + " / " + map + ")" + note + "\n\n" +
                 "▶ 버튼 : CS2 켜고 서버 열기 (항상 이걸로 켜세요)\n" +
                 "F10 : (맵 안에서) 맵·모드 바꾸기 — 친구들 그대로\n\n" +
                 "※ 봇 설정은 맵을 새로 열 때 반영돼요\n" +
                 "※ 방장이 메뉴로 나가면 서버가 닫혀요",
 
-                "Saved!  (" + mode + " / " + map + ")" + note + "\n\n" +
+                (head ?? "Saved!") + "  (" + mode + " / " + map + ")" + note + "\n\n" +
                 "▶ button : launch CS2 and open the server (always use this)\n" +
                 "F10 : change map/mode while in a map — friends stay in\n\n" +
                 "* Bot settings apply when a map loads\n" +
                 "* The server closes if the host returns to the menu");
+        }
+
+        /// <summary>
+        /// 창을 다시 앞으로 가져왔을 때 맵 목록이 실제로 바뀌어 타일을 다시 그렸다는 한 줄.
+        /// 말없이 깜빡이면 고장으로 보인다(2026-11-29 디렉터).
+        /// </summary>
+        public static string MapsChanged(int added, int removed)
+        {
+            string ko = added > 0 && removed > 0 ? "새 맵 " + added + "개 · 빠진 맵 " + removed + "개"
+                      : added > 0 ? "새 맵 " + added + "개" : "빠진 맵 " + removed + "개";
+            string en = added > 0 && removed > 0 ? added + " new · " + removed + " removed"
+                      : added > 0 ? added + " new" : removed + " removed";
+            return T("맵 목록 새로 고침 — " + ko, "Map list updated — " + en);
         }
 
         /// <summary>모드가 봇을 직접 정해 설정이 안 먹는 경우의 안내.</summary>
