@@ -1,5 +1,17 @@
 # 변경 내역 / Changelog
 
+## 1.4.8 (2026-11-30)
+
+- 맵 그림을 두 번 누르거나 오른쪽 클릭 메뉴의 「그림 크게 보기」를 고르면 그 맵의 그림을 크게 넘겨 볼 수 있습니다.
+- 기본 맵은 게임의 큰 그림 여러 장과 미니맵을, 창작마당 맵은 대표 그림과 맵 파일 안의 미니맵을 보여 줍니다. 층이 나뉜 맵은 아래층 미니맵도 있습니다.
+
+---
+
+- Double-click a map picture, or choose "View pictures" from the right-click menu, to flip through that map's pictures at full size.
+- Built-in maps show several of the game's large pictures and the minimap. Workshop maps show the preview picture and the minimap inside the map file. Maps with floors also show the lower-floor minimap.
+
+---
+
 ## 1.4.7 (2026-11-30)
 
 - 별·종류·메모 내보내기·가져오기를 오른쪽 위 톱니(⚙) 버튼으로 옮겼습니다.

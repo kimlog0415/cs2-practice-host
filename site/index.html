@@ -230,6 +230,15 @@
 
 <p>맵 그림을 <strong>오른쪽 클릭</strong>해서 「폭탄 · 지점 1곳」, 「폭탄 · 지점 2곳」, 「인질」, 「기타」 중 하나를 고르면 이름 앞에 표시가 붙습니다(폭탄 모양과 지점 수, 사람 모양). 「종류 지우기」로 되돌립니다. 표시를 달지 않은 맵은 이름 앞부분으로 짐작해 흐리게 보여 줍니다 — <code>de_</code>로 시작하면 폭탄, <code>cs_</code>로 시작하면 인질. 맵 정보에 이런 칸이 없어서 직접 다는 방식입니다. 즐겨찾기와 표시는 새 판을 받아도 남습니다.</p>
 
+<h3>맵 그림 크게 보기</h3>
+
+<p>맵 그림을 <strong>두 번 누르거나</strong> 오른쪽 클릭 메뉴의 「그림 크게 보기」를 고르면 그 맵의 그림을 크게 넘겨 볼 수 있습니다. 「지난번에 했던 그 맵」을 썸네일 한 장으로 못 알아볼 때 씁니다.</p>
+<ul>
+  <li><strong>기본 맵</strong> — 게임이 맵 고르는 화면에 쓰는 큰 그림 여러 장과 미니맵. 누크·트레인처럼 층이 나뉜 맵은 아래층 미니맵도 있습니다.</li>
+  <li><strong>창작마당 맵</strong> — 제작자가 올린 대표 그림과, 맵 파일 안에 미니맵이 있으면 그 미니맵.</li>
+</ul>
+<p>아래 버튼이나 키보드 ← →, 그림 양옆을 눌러 넘기고 Esc로 닫습니다.</p>
+
 <h3>맵에 메모 달기 · 찾기</h3>
 
 <p>같은 메뉴의 「메모 달기」로 맵에 한 줄 메모(60자까지)를 달면 맵 그림 왼쪽 위에 보입니다. 썸네일만으로 헷갈리는 맵을 찾을 때 씁니다.</p>
@@ -278,7 +287,7 @@
 <p>CS2의 cfg 폴더에 설정 파일 몇 개(<code>cs2host_change.cfg</code>, <code>cs2host_bind.cfg</code>, <code>gamemode_*_server.cfg</code>)를 만듭니다. 전부 첫 줄에 이 앱이 만들었다는 표시가 들어가고, 표시가 없는 파일은 건드리지 않습니다. 앱 설정과 맵 그림은 <code>%APPDATA%\CS2PracticeHost</code>에 저장됩니다. 켤 때 이 사이트에서 짧은 안내문(<a href="notices.json"><code>notices.json</code></a>)을 받아 창 아래 안내 칸에 붙이는데, 앱을 새로 내지 않고 CS2 버그 같은 걸 알리기 위해서입니다. 같은 이유로 기본 맵 목록(<a href="maps.json"><code>maps.json</code></a>)도 받아 와서, CS2가 공식 맵을 바꾸면 앱을 새로 받지 않아도 목록이 따라갑니다. 보내는 정보는 없습니다.</p>
 
 <h3>맵 그림은 어디서 오나요</h3>
-<p>기본 맵 그림은 설치된 CS2의 게임 파일에 들어 있는 메뉴용 그림을 처음 한 번 읽어 작게 줄여 둔 것입니다. 게임 파일은 읽기만 하고, 앱에 그림을 넣어 배포하지 않습니다. 창작마당 맵 그림은 제작자가 올린 대표 그림을 Steam에서 받습니다. 그림이 아직 없으면 맵 이름이 색 칸에 보입니다.</p>
+<p>기본 맵 그림은 설치된 CS2의 게임 파일에 들어 있는 메뉴용 그림을 처음 한 번 읽어 작게 줄여 둔 것입니다. 게임 파일은 읽기만 하고, 앱에 그림을 넣어 배포하지 않습니다. 창작마당 맵 그림은 제작자가 올린 대표 그림을 Steam에서 받습니다. 그림이 아직 없으면 맵 이름이 색 칸에 보입니다. 「그림 크게 보기」의 큰 그림과 미니맵도 같은 곳(게임 파일·구독한 맵 파일·Steam 대표 그림)에서 열 때마다 읽고, 창을 닫으면 버립니다.</p>
 
 </div>
 
@@ -355,6 +364,15 @@
 
 <p><strong>Right-click</strong> a map picture and choose "Bomb · 1 site", "Bomb · 2 sites", "Hostage" or "Other" — a mark appears before the name (a bomb with the number of sites, or a person). "Clear type" removes it. Maps you have not marked get a faded guess from the name — <code>de_</code> means bomb, <code>cs_</code> means hostage. Map details don't carry this information, so you mark it yourself. Favorites and marks stay when you update the app.</p>
 
+<h3>Bigger map pictures</h3>
+
+<p><strong>Double-click</strong> a map picture, or choose "View pictures" from the right-click menu, to flip through that map's pictures at full size. Use it when you can't tell "the map we played last time" from the small picture.</p>
+<ul>
+  <li><strong>Built-in maps</strong> — several of the large pictures the game uses on its map select screen, plus the minimap. Maps with floors, like Nuke and Train, also show the lower-floor minimap.</li>
+  <li><strong>Workshop maps</strong> — the author's preview picture, and the minimap if the map file has one.</li>
+</ul>
+<p>Flip with the buttons at the bottom, the ← → keys, or by clicking either side of the picture. Esc closes it.</p>
+
 <h3>Notes and search</h3>
 
 <p>Choose "Add note" in the same menu to add a one-line note (up to 60 characters); it shows at the top left of the map picture. Use it for maps that are hard to tell apart by the picture.</p>
@@ -403,7 +421,7 @@
 <p>A few config files in the CS2 cfg folder (<code>cs2host_change.cfg</code>, <code>cs2host_bind.cfg</code>, <code>gamemode_*_server.cfg</code>). Each one starts with a line marking it as written by this app, and files without that mark are left alone. App settings and map pictures are stored in <code>%APPDATA%\CS2PracticeHost</code>. On launch it also fetches short notices (<a href="notices.json"><code>notices.json</code></a>) from this site and adds them to the note box, so things like CS2 bugs can be announced without a new release. For the same reason it fetches the built-in map list (<a href="maps.json"><code>maps.json</code></a>), so the list follows CS2 when official maps change, without a new download. Nothing is sent.</p>
 
 <h3>Where do the map pictures come from?</h3>
-<p>Built-in map pictures are the menu images inside your installed CS2 game files, read once and scaled down. The game files are only read, and no game images ship inside the app. Workshop pictures are the preview image the author uploaded, fetched from Steam. Until a picture is there, the map shows its name on a colored tile.</p>
+<p>Built-in map pictures are the menu images inside your installed CS2 game files, read once and scaled down. The game files are only read, and no game images ship inside the app. Workshop pictures are the preview image the author uploaded, fetched from Steam. Until a picture is there, the map shows its name on a colored tile. The large pictures and minimaps in "View pictures" come from the same places (game files, subscribed map files, the Steam preview), are read each time you open them, and are dropped when you close the window.</p>
 
 </div>
 
