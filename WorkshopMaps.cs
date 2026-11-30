@@ -140,6 +140,13 @@ namespace CS2PracticeHost
             return null;
         }
 
+        /// <summary>구독 번호로 목차 파일을 찾는다(그림 보기가 미니맵을 꺼낼 때). 창작마당 폴더가 없으면 null.</summary>
+        internal static string TreeFileOf(string id)
+        {
+            string root = Cs2Paths.WorkshopDir;
+            return string.IsNullOrEmpty(root) || id == null ? null : TreeFile(Path.Combine(root, id), id);
+        }
+
         /// <summary>목차가 든 파일. 쪼개진 맵은 `_dir`에만 목차가 있고, 안 쪼개진 맵은 번호 그대로다.</summary>
         private static string TreeFile(string dir, string id)
         {

@@ -27,10 +27,13 @@
     <Compile Include="..\..\GameData.cs" />
     <Compile Include="..\..\MainForm.cs" />
     <Compile Include="..\..\MapTiles.cs" />
+    <Compile Include="..\..\MapPictures.cs" />
+    <Compile Include="..\..\MapViewer.cs" />
     <Compile Include="..\..\Native.cs" />
     <Compile Include="..\..\Net.cs" />
     <Compile Include="..\..\Vpk.cs" />
     <Compile Include="..\..\Notices.cs" />
+    <Compile Include="..\..\Textures.cs" />
     <Compile Include="..\..\Theme.cs" />
     <Compile Include="..\..\Settings.cs" />
     <Compile Include="..\..\Strings.cs" />

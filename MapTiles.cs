@@ -48,6 +48,9 @@ namespace CS2PracticeHost
         /// <summary>오른쪽 위 별을 눌렀다. 별은 타일 고르기와 따로 눌린다 — 별을 눌러도 그 맵이 골라지지 않는다.</summary>
         public event EventHandler StarClicked;
 
+        /// <summary>타일을 두 번 눌렀다 — 그림 보기 창을 연다. 별 자리를 두 번 누른 것은 빼고.</summary>
+        public event EventHandler PicturesRequested;
+
         /// <summary>
         /// 타일이 커진 만큼 글자·별·딱지도 같이 키운다. 안 키우면 큰 타일에서 글자만 작아 보인다
         /// (2026-10-26 백로그). 1.0이 기본 크기다.
@@ -114,6 +117,13 @@ namespace CS2PracticeHost
                 return;   // 별만 누른 것 — 고르기(Click)로 넘기지 않는다
             }
             base.OnClick(e);
+        }
+
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            base.OnMouseDoubleClick(e);
+            if (e.Button == MouseButtons.Left && !StarBox.Contains(e.Location) && PicturesRequested != null)
+                PicturesRequested(this, EventArgs.Empty);
         }
 
         public MapTile(GameMap map)
@@ -486,7 +496,7 @@ namespace CS2PracticeHost
         }
 
         /// <summary>Steam이 그림을 두는 곳만 받는다. 캐시에 엉뚱한 주소가 들어 있어도 따라가지 않게.</summary>
-        private static bool IsSteamImage(string url)
+        internal static bool IsSteamImage(string url)
         {
             Uri uri;
             return url != null && Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.Scheme == Uri.UriSchemeHttps &&
@@ -494,9 +504,11 @@ namespace CS2PracticeHost
         }
 
         /// <summary>원본은 몇 MB씩 된다. Steam 그림 서버에 타일에 맞는 크기로 줄여 달라고 한다.</summary>
-        private static string Sized(string url)
+        private static string Sized(string url) { return Sized(url, Width, Height); }
+
+        internal static string Sized(string url, int width, int height)
         {
-            return url + (url.Contains("?") ? "&" : "?") + "imw=" + Width + "&imh=" + Height + "&ima=fit&impolicy=Letterbox";
+            return url + (url.Contains("?") ? "&" : "?") + "imw=" + width + "&imh=" + height + "&ima=fit&impolicy=Letterbox";
         }
     }
 }

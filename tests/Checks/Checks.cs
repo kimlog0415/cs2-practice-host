@@ -21,7 +21,7 @@ namespace CS2PracticeHost
             Application.EnableVisualStyles();
 
             string mode = args.Length > 0 ? args[0] : "all";
-            Console.WriteLine("확인 대상: " + (mode == "all" ? "lang, modes, maps, tiles, notices, state, update" : mode));
+            Console.WriteLine("확인 대상: " + (mode == "all" ? "lang, modes, maps, tiles, notices, state, update, pictures" : mode));
             Console.WriteLine("이 확인기 버전: " + Assembly.GetExecutingAssembly().GetName().Version);
             Console.WriteLine();
 
@@ -36,7 +36,10 @@ namespace CS2PracticeHost
                 if (mode == "all" || mode == "notices") NoticeChecks.Run();
                 if (mode == "all" || mode == "state") StateChecks.Run(args.Skip(1).FirstOrDefault());
                 if (mode == "all" || mode == "update") UpdateChecks.Run();
+                if (mode == "all" || mode == "pictures") PictureChecks.Run();   // 맨 끝 — 가짜 pak01을 깔아 둔다
                 if (mode == "shots") Shots.Run(args.Skip(1).FirstOrDefault());   // all에는 안 든다 — 확인이 아니라 볼 그림
+                if (mode == "viewershots") Shots.Viewer(args[1], args[2]);   // 그림 보기 창 — 실제 게임 파일로
+                if (mode == "decode") Decode(args[1], args[2], args[3]);   // 게임 그림 하나를 PNG로 — 기준 디코더와 맞춰 보기용
             }
             catch (Exception ex)
             {
@@ -49,6 +52,23 @@ namespace CS2PracticeHost
             }
 
             return Report.Summary();
+        }
+
+        /// <summary>vpk 안의 그림 하나(`경로/이름.vtex_c`)를 앱 디코더로 풀어 PNG로 저장한다.</summary>
+        private static void Decode(string vpk, string full, string outPng)
+        {
+            string dir = full.Substring(0, full.LastIndexOf('/'));
+            string file = full.Substring(full.LastIndexOf('/') + 1);
+            string name = file.Substring(0, file.LastIndexOf('.'));
+            var hit = Vpk.Find(vpk, (x, d, n) => x == "vtex_c" && d == dir && n == name);
+            if (hit.Count == 0) { Report.Fail("없음: " + full); return; }
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            using (var bitmap = Textures.Decode(Vpk.Read(vpk, hit[0])))
+            {
+                if (bitmap == null) { Report.Fail("못 풂: " + full); return; }
+                bitmap.Save(outPng, System.Drawing.Imaging.ImageFormat.Png);
+                Report.Note(full + " → " + bitmap.Width + "x" + bitmap.Height + " " + watch.ElapsedMilliseconds + "ms");
+            }
         }
     }
 

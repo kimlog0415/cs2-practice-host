@@ -945,6 +945,7 @@ namespace CS2PracticeHost
                 ApplyNote(tile);
                 tile.Click += (s, e) => _map.SelectedIndex = index;
                 tile.StarClicked += (s, e) => ToggleFavorite(((MapTile)s).Map.Id);
+                tile.PicturesRequested += (s, e) => ShowPictures(((MapTile)s).Map);
                 tile.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right && !((MapTile)s).IsDisposed) ShowKindMenu((MapTile)s, e.Location); };
                 if (!_tileSize.IsEmpty) tile.Size = _tileSize;
                 _tileArea.Controls.Add(tile);
@@ -1066,6 +1067,13 @@ namespace CS2PracticeHost
             _kindMenu.ForeColor = Theme.Text;
             _kindMenu.Renderer = Theme.MenuRenderer();
 
+            // 그림 크게 보기 — 맨 위. 두 번 눌러도 열리지만 그건 눌러 봐야 안다
+            GameMap map = tile.Map;
+            var pictures = new ToolStripMenuItem(Strings.PicturesOpen) { ForeColor = Theme.Text };
+            pictures.Click += (s, e) => ShowPictures(map);
+            _kindMenu.Items.Add(pictures);
+            _kindMenu.Items.Add(new ToolStripSeparator());
+
             string chosen = _settings.KindOf(tile.Map.Id);
             string id = tile.Map.Id;
             AddKindItem(MapKind.Bomb1, Strings.MarkBomb1, id, chosen);
@@ -1092,6 +1100,12 @@ namespace CS2PracticeHost
             }
 
             _kindMenu.Show(tile, at);
+        }
+
+        /// <summary>맵 그림 보기 창. 닫을 때까지 이 창은 기다린다 — 보고 나서 고르는 흐름이다.</summary>
+        private void ShowPictures(GameMap map)
+        {
+            using (var viewer = new MapViewer(map, map.TileName)) viewer.ShowDialog(this);
         }
 
         /// <summary>톱니 메뉴 — 별·종류·메모를 다른 PC로 옮기기. 맵 하나가 아니라 전부라 타일 메뉴에서 뺐다.</summary>

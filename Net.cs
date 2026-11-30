@@ -54,6 +54,22 @@ namespace CS2PracticeHost
             catch (Exception) { return null; }
         }
 
+        /// <summary>바이트로 받는다(그림 보기의 큰 그림 — 파일로 남기지 않는다). 못 받으면 null.</summary>
+        public static byte[] GetBytes(string url, int timeoutMs)
+        {
+            try
+            {
+                using (WebResponse response = Make(url, timeoutMs).GetResponse())
+                using (Stream from = response.GetResponseStream())
+                using (var to = new MemoryStream())
+                {
+                    from.CopyTo(to);
+                    return to.ToArray();
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>폼 꼴(`a=1&amp;b=2`)로 보내고 답을 글로 받는다. 못 받으면 null.</summary>
         public static string PostForm(string url, string body, int timeoutMs)
         {

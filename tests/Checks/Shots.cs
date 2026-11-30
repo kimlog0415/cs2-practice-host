@@ -95,6 +95,63 @@ namespace CS2PracticeHost
             Console.WriteLine("캡처: " + outDir);
         }
 
+        /// <summary>
+        /// 그림 보기 창을 실제 게임 파일로 그려 남긴다 — 가짜 pak01에는 볼 그림이 없다.
+        /// `Checks.exe viewershots <폴더> <CS2 설치 폴더>`. 창은 화면 밖에 뜬다.
+        /// </summary>
+        public static void Viewer(string outDir, string gameRoot)
+        {
+            Directory.CreateDirectory(outDir);
+            if (!Cs2Paths.UseManual(gameRoot)) { Report.Fail("설치 폴더가 아니다: " + gameRoot); return; }
+            Strings.Init("ko");
+            // 창작마당 대표 그림 주소는 쓰는 사람의 Steam 정보 캐시에 있다. 읽기만 하려고 확인기 폴더로 베낀다
+            string real = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CS2PracticeHost", "workshop.json");
+            if (File.Exists(real))
+            {
+                Directory.CreateDirectory(AppFolder.Dir);
+                File.Copy(real, Path.Combine(AppFolder.Dir, "workshop.json"), true);
+                WorkshopInfo.Forget();
+            }
+            var maps = new System.Collections.Generic.List<GameMap>
+            {
+                new GameMap("de_dust2", "더스트 2", "Dust II"),
+                new GameMap("de_nuke", "누크", "Nuke"),
+            };
+            maps.AddRange(WorkshopMaps.Installed().Take(3));
+            foreach (GameMap map in maps)
+            {
+                using (var viewer = new MapViewer(map, map.TileName))
+                {
+                    viewer.StartPosition = FormStartPosition.Manual;
+                    viewer.Location = new Point(-4000, 0);
+                    viewer.Show();
+                    var buttons = Field<System.Collections.Generic.List<Button>>(viewer, "_buttons");
+                    WaitFor(() => buttons.Count > 0);
+                    Report.Note(map.Id + ": " + string.Join(" | ", buttons.Select(b => b.Text)));
+                    for (int i = 0; i < buttons.Count; i++)
+                    {
+                        Invoke(viewer, "ShowPicture", i);
+                        object stage = Field<object>(viewer, "_stage");
+                        WaitFor(() => (string)stage.GetType().GetField("Message").GetValue(stage) != Strings.PicturesLoading);
+                        string safe = map.Id.Replace('/', '_');
+                        Save(viewer, Path.Combine(outDir, safe + "-" + (i + 1) + ".png"));
+                    }
+                }
+            }
+            Console.WriteLine("캡처: " + outDir);
+        }
+
+        private static void WaitFor(Func<bool> done)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (!done() && watch.ElapsedMilliseconds < 20000)
+            {
+                Application.DoEvents();
+                System.Threading.Thread.Sleep(15);
+            }
+            Application.DoEvents();
+        }
+
         private static void Save(Control c, string path)
         {
             using (var bmp = new Bitmap(c.Width, c.Height))

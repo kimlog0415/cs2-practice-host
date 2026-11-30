@@ -55,6 +55,18 @@ namespace CS2PracticeHost
         public static string NoteSave { get { return T("저장", "Save"); } }
         public static string NoteCancel { get { return T("취소", "Cancel"); } }
 
+        // 맵 그림 보기 — 타일 그림 한 장으로는 「지난번 그 맵」을 못 알아봤다(2026-11-30 디렉터)
+        public static string PicturesOpen { get { return T("그림 크게 보기", "View pictures"); } }
+        public static string PicturesTitle(string map) { return T("그림 — ", "Pictures — ") + map; }
+        public static string PicturesLoading { get { return T("불러오는 중…", "Loading…"); } }
+        public static string PicturesNone { get { return T("이 맵은 볼 그림이 없어요", "No pictures for this map"); } }
+        public static string PictureFailed { get { return T("이 그림을 못 읽었어요", "Couldn't read this picture"); } }
+        public static string PicturesHint { get { return T("← → 로 넘기기 · Esc 닫기", "← → to flip · Esc to close"); } }
+        public static string PictureShot(int n) { return T("그림 ", "Picture ") + n; }
+        public static string PictureRadar { get { return T("미니맵", "Minimap"); } }
+        public static string PictureRadarUpper { get { return T("미니맵 위층", "Minimap upper"); } }
+        public static string PictureRadarLower { get { return T("미니맵 아래층", "Minimap lower"); } }
+
         // 맵 찾기 — 검색과 종류 거르기(2026-11-28 디렉터)
         public static string FilterSearch { get { return T("찾기", "Search"); } }
         public static string FilterSearchTip { get { return T("맵 이름이나 메모로 찾아요", "Find by map name or note"); } }
