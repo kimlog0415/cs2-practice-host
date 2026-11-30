@@ -125,10 +125,13 @@ namespace CS2PracticeHost
                     viewer.StartPosition = FormStartPosition.Manual;
                     viewer.Location = new Point(-4000, 0);
                     viewer.Show();
-                    var buttons = Field<System.Collections.Generic.List<Button>>(viewer, "_buttons");
-                    WaitFor(() => buttons.Count > 0);
-                    Report.Note(map.Id + ": " + string.Join(" | ", buttons.Select(b => b.Text)));
-                    for (int i = 0; i < buttons.Count; i++)
+                    var chips = Field<System.Collections.IList>(viewer, "_chips");
+                    WaitFor(() => chips.Count > 0);
+                    var labels = chips.Cast<object>().Select(c => (string)c.GetType().GetProperty("Label").GetValue(c));
+                    Report.Note(map.Id + ": " + string.Join(" | ", labels));
+                    // 아래 줄 작은 그림이 다 찰 때까지 기다린다 — 캡처에 작은 그림이 보여야 모양을 본다
+                    WaitFor(() => chips.Cast<object>().All(c => (bool)c.GetType().GetProperty("Settled").GetValue(c)));
+                    for (int i = 0; i < chips.Count; i++)
                     {
                         Invoke(viewer, "ShowPicture", i);
                         object stage = Field<object>(viewer, "_stage");

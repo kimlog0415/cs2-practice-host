@@ -66,6 +66,8 @@ namespace CS2PracticeHost
         public static string PictureRadar { get { return T("미니맵", "Minimap"); } }
         public static string PictureRadarUpper { get { return T("미니맵 위층", "Minimap upper"); } }
         public static string PictureRadarLower { get { return T("미니맵 아래층", "Minimap lower"); } }
+        public static string PictureFloorUpper { get { return T("위층", "Upper"); } }
+        public static string PictureFloorLower { get { return T("아래층", "Lower"); } }
 
         // 맵 찾기 — 검색과 종류 거르기(2026-11-28 디렉터)
         public static string FilterSearch { get { return T("찾기", "Search"); } }

@@ -165,10 +165,14 @@ namespace CS2PracticeHost
             {
                 viewer.CreateControl();
                 typeof(Form).GetMethod("OnShown", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(viewer, new object[] { EventArgs.Empty });
-                var buttons = (List<Button>)typeof(MapViewer).GetField("_buttons", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(viewer);
+                var chips = (System.Collections.IList)typeof(MapViewer).GetField("_chips", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(viewer);
                 FieldInfo current = typeof(MapViewer).GetField("_current", BindingFlags.Instance | BindingFlags.NonPublic);
-                Wait(() => buttons.Count > 0);
-                Report.Is("그림 보기 창 — 아래 줄 버튼", string.Join("|", buttons.Select(b => b.Text)), "그림 1|그림 2|그림 3|미니맵");
+                Wait(() => chips.Count > 0);
+                Func<object, string, object> get = (o, name) => o.GetType().GetProperty(name).GetValue(o);
+                Report.Is("그림 보기 창 — 아래 줄 작은 그림", string.Join("|", chips.Cast<object>().Select(c => (string)get(c, "Label"))), "그림 1|그림 2|그림 3|미니맵");
+                Wait(() => chips.Cast<object>().All(c => (bool)get(c, "Settled")));
+                Report.Is("그림 보기 창 — 작은 그림을 다 읽음", chips.Cast<object>().Count(c => (bool)get(c, "Settled")), 4);
+                Report.Is("그림 보기 창 — 고른 칸은 첫 그림 하나", string.Join("|", chips.Cast<object>().Select(c => (bool)get(c, "Selected") ? "o" : "-")), "o|-|-|-");
                 MethodInfo flip = typeof(MapViewer).GetMethod("Flip", BindingFlags.Instance | BindingFlags.NonPublic);
                 flip.Invoke(viewer, new object[] { -1 });
                 Report.Is("그림 보기 창 — 첫 그림에서 왼쪽은 마지막(미니맵)", current.GetValue(viewer), 3);
