@@ -48,7 +48,7 @@ namespace CS2PracticeHost
             if (width == 0 || height == 0 || width > MaxSide || height > MaxSide || depth > 1) return null;
 
             if (format == PngRgba || format == PngDxt5 || format == JpegRgba || format == JpegDxt5)
-                return FromFile(v, dataStart);
+                return FromEncoded(v, dataStart);
 
             int[] packed = PackedSizes(v, info + 32, mips);
             // 판은 작은 것부터 큰 것 순으로 담겨 있다. 가장 큰 판(0번)이 맨 뒤다
@@ -102,9 +102,14 @@ namespace CS2PracticeHost
             }
         }
 
-        private static Bitmap FromFile(byte[] v, int at)
+        /// <summary>
+        /// PNG·JPEG 바이트를 Bitmap으로. 스트림과 떨어진 사본을 돌려준다 — `Image.FromStream`이 낳은 그림은
+        /// 스트림을 닫으면 못 쓴다. <paramref name="bytes"/>가 null이면 null, 깨졌으면 던진다.
+        /// </summary>
+        public static Bitmap FromEncoded(byte[] bytes, int offset = 0)
         {
-            using (var stream = new MemoryStream(v, at, v.Length - at))
+            if (bytes == null) return null;
+            using (var stream = new MemoryStream(bytes, offset, bytes.Length - offset))
             using (var read = Image.FromStream(stream))
                 return new Bitmap(read);
         }

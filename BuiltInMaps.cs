@@ -134,7 +134,7 @@ namespace CS2PracticeHost
 
             const string KoFile = "resource/csgo_koreana.txt", EnFile = "resource/csgo_english.txt";
             Dictionary<string, string> texts;
-            try { texts = Vpk.ReadTexts(Path.Combine(Cs2Paths.CsgoDir, "pak01_dir.vpk"), KoFile, EnFile); }
+            try { texts = Vpk.ReadTexts(Cs2Paths.Pak01, KoFile, EnFile); }
             catch (Exception) { return new MapName[0]; }   // 게임 업데이트 중이거나 형식이 바뀌었으면 짐작한 이름으로 남는다
 
             string ko, en;
@@ -204,7 +204,7 @@ namespace CS2PracticeHost
         /// <summary>사이트 목록을 받아 온다. 네트워크를 타므로 뒤에서 부른다. 못 받았으면 null. 맞추는 것은 <see cref="ApplyFetched"/>.</summary>
         public static string Download()
         {
-            return Http.GetString(Links.Maps, 5000);   // 인터넷이 없어도 앱은 쓴다
+            return Http.GetString(Links.Maps, Http.SmallTimeoutMs);   // 인터넷이 없어도 앱은 쓴다
         }
 
         /// <summary>

@@ -147,7 +147,7 @@ namespace CS2PracticeHost
             _lang.Font = Theme.UiFont(9, FontStyle.Bold);
             _lang.TabStop = false;
             _lang.Click += OnLangClick;
-            Theme.Flat(_lang, Theme.Panel, Theme.Edge, Theme.Text);
+            Theme.FlatPlain(_lang);
             Controls.Add(_lang);
 
             _help.Text = "?";
@@ -156,7 +156,7 @@ namespace CS2PracticeHost
             _help.Font = Theme.UiFont(11, FontStyle.Bold);
             _help.TabStop = false;
             _help.Click += OnHelpClick;
-            Theme.Flat(_help, Theme.Panel, Theme.Edge, Theme.Text);
+            Theme.FlatPlain(_help);
             Controls.Add(_help);
 
             _settingsButton.Location = new Point(928, 12);
@@ -164,7 +164,7 @@ namespace CS2PracticeHost
             _settingsButton.TabStop = false;
             _settingsButton.Click += (s, e) => ShowSettingsMenu();
             _settingsButton.Paint += (s, e) => DrawGear(e.Graphics, _settingsButton.ClientRectangle);
-            Theme.Flat(_settingsButton, Theme.Panel, Theme.Edge, Theme.Text);
+            Theme.FlatPlain(_settingsButton);
             Controls.Add(_settingsButton);
 
             Controls.Add(_mode);
@@ -197,7 +197,7 @@ namespace CS2PracticeHost
             _launch.Size = new Size(440, 56);
             _launch.Font = Theme.UiFont(12, FontStyle.Bold);
             _launch.Click += OnLaunchClick;
-            Theme.Flat(_launch, Theme.Gold, Theme.Gold, Theme.OnGold);
+            Theme.FlatGold(_launch);
             _launch.FlatAppearance.BorderSize = 0;
             Controls.Add(_launch);
             Theme.Round(_launch, 8);
@@ -213,7 +213,7 @@ namespace CS2PracticeHost
             _copyAddress.Location = new Point(760, 730);
             _copyAddress.Size = new Size(200, 56);
             _copyAddress.Click += OnCopyAddressClick;
-            Theme.Flat(_copyAddress, Theme.Panel, Theme.Edge, Theme.SubText);
+            Theme.FlatPlain(_copyAddress, Theme.SubText);
             Controls.Add(_copyAddress);
             Theme.Round(_copyAddress, 8);
 
@@ -380,7 +380,7 @@ namespace CS2PracticeHost
             // 받으러 가면 앱을 닫는다 — 앱이 켜져 있으면 받은 exe로 덮어쓸 수 없었다(2026-11-25 디렉터 지적).
             // 브라우저를 못 열었으면 주소를 복사했다는 안내를 봐야 하니 닫지 않는다. 게임(cs2)은 건드리지 않는다
             _updateGet.Click += (s, e) => { if (OpenInBrowser(SiteUrl)) Close(); };
-            Theme.Flat(_updateGet, Theme.Gold, Theme.Gold, Theme.OnGold);
+            Theme.FlatGold(_updateGet);
             _update.Controls.Add(_updateGet);
             Theme.Round(_updateGet, 8);
 
@@ -436,7 +436,7 @@ namespace CS2PracticeHost
                 kind.Location = new Point(20, y);
                 kind.Size = new Size(96, 64);
                 kind.TabStop = false;
-                Theme.Flat(kind, Theme.Panel, Theme.Edge, Theme.SubText);
+                Theme.FlatPlain(kind, Theme.SubText);
                 Controls.Add(kind);
                 Theme.Round(kind, 8);
                 y += 72;
@@ -1246,8 +1246,8 @@ namespace CS2PracticeHost
                                         Location = new Point(222, 102), Size = new Size(88, 32) };
                 var cancel = new Button { Text = Strings.NoteCancel, DialogResult = DialogResult.Cancel,
                                           Location = new Point(318, 102), Size = new Size(88, 32) };
-                Theme.Flat(save, Theme.Gold, Theme.Gold, Theme.OnGold);
-                Theme.Flat(cancel, Theme.Panel, Theme.Edge, Theme.Text);
+                Theme.FlatGold(save);
+                Theme.FlatPlain(cancel);
                 dialog.Controls.AddRange(new Control[] { hint, box, save, cancel });
                 dialog.AcceptButton = save;
                 dialog.CancelButton = cancel;

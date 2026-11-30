@@ -22,6 +22,9 @@ namespace CS2PracticeHost
         public static string MapsDir { get { return Path.Combine(CsgoDir, "maps"); } }
         public static string ConsoleLog { get { return Path.Combine(CsgoDir, "console.log"); } }
 
+        /// <summary>게임 파일 묶음의 목차. 맵 이름·타일 그림·그림 보기가 다 여기서 꺼낸다.</summary>
+        public static string Pak01 { get { return Path.Combine(CsgoDir, "pak01_dir.vpk"); } }
+
         /// <summary>
         /// 창작마당 맵이 받아지는 곳. 설치 폴더가 &lt;라이브러리&gt;\steamapps\common\... 이라
         /// 두 칸 위가 steamapps다. 같은 라이브러리에 받아지므로 이 경로로 찾는다.
@@ -107,5 +110,26 @@ namespace CS2PracticeHost
                 yield return m.Groups[1].Value.Replace(@"\\", @"\");
             }
         }
+    }
+
+    /// <summary>
+    /// 게임 파일(`pak01`)·창작마당 맵 파일 안에서 그림이 든 자리. 타일 그림과 그림 보기가 같이 쓴다 —
+    /// 게임이 자리를 옮기면 여기 한 곳만 고친다.
+    /// </summary>
+    internal static class GameAssets
+    {
+        /// <summary>게임 그림 파일의 확장자.</summary>
+        public const string TextureExt = "vtex_c";
+
+        /// <summary>맵 고르는 화면의 그림. 360p는 타일에, 720p는 그림 보기에 쓴다.</summary>
+        public const string Screenshots360 = "panorama/images/map_icons/screenshots/360p";
+        public const string Screenshots720 = "panorama/images/map_icons/screenshots/720p";
+
+        /// <summary>메뉴용 그림 이름 꼬리(`de_dust2_png`).</summary>
+        public const string PngSuffix = "_png";
+
+        /// <summary>미니맵. 창작마당 맵은 옛 자리(`resource/overviews`)에 두기도 한다.</summary>
+        public const string Radars = "panorama/images/overheadmaps";
+        public const string OldRadars = "resource/overviews";
     }
 }

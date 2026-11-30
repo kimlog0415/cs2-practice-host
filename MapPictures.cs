@@ -38,10 +38,6 @@ namespace CS2PracticeHost
     /// </summary>
     internal static class MapPictures
     {
-        private const string ShotDir = "panorama/images/map_icons/screenshots/720p";
-        private const string RadarDir = "panorama/images/overheadmaps";
-        private const string OldRadarDir = "resource/overviews";
-
         /// <summary>창작마당 대표 그림을 받는 크기. 원본은 수 MB라 Steam 그림 서버에 줄여 달라고 한다.</summary>
         private const int PreviewWidth = 1280, PreviewHeight = 720;
 
@@ -71,18 +67,17 @@ namespace CS2PracticeHost
             string pak = _pak;
 
             // 큰 그림: `맵_png`, `맵_1_png`, `맵_2_png` … 같은 그림이 이름만 달리 두 번 든 것(`_0`)은 하나로
-            var shot = new Regex("^" + Regex.Escape(map.Id) + @"(?:_(\d{1,2}))?_png$", RegexOptions.IgnoreCase);
+            var shot = new Regex("^" + Regex.Escape(map.Id) + @"(?:_(\d{1,2}))?" + GameAssets.PngSuffix + "$", RegexOptions.IgnoreCase);
             var seenSizes = new HashSet<uint>();
             int n = 0;
-            foreach (VpkEntry e in index.Where(e => e.Dir == ShotDir && shot.IsMatch(e.Name))
+            foreach (VpkEntry e in index.Where(e => e.Dir == GameAssets.Screenshots720 && shot.IsMatch(e.Name))
                                         .OrderBy(e => ShotOrder(shot, e.Name)))
             {
                 if (!seenSizes.Add(e.Length)) continue;
-                VpkEntry entry = e;
-                list.Add(new MapPicture(Strings.PictureShot(++n), false, () => Textures.Decode(Vpk.Read(pak, entry))));
+                list.Add(Texture(Strings.PictureShot(++n), false, pak, e));
             }
 
-            AddRadars(list, index.Where(e => e.Dir == RadarDir), map.Id, pak, false);
+            AddRadars(list, index.Where(e => e.Dir == GameAssets.Radars), map.Id, pak, false);
             return list;
         }
 
@@ -98,9 +93,10 @@ namespace CS2PracticeHost
             {
                 if (_builtIn != null) return _builtIn;
                 if (Cs2Paths.InstallDir == null) return null;
-                string pak = Path.Combine(Cs2Paths.CsgoDir, "pak01_dir.vpk");
+                string pak = Cs2Paths.Pak01;
                 if (!File.Exists(pak)) return null;
-                _builtIn = Vpk.Find(pak, (ext, dir, name) => ext == "vtex_c" && (dir == ShotDir || dir == RadarDir));
+                _builtIn = Vpk.Find(pak, (ext, dir, name) => ext == GameAssets.TextureExt &&
+                                                             (dir == GameAssets.Screenshots720 || dir == GameAssets.Radars));
                 _pak = pak;
                 return _builtIn;
             }
@@ -116,13 +112,14 @@ namespace CS2PracticeHost
             if (item != null && Thumbs.IsSteamImage(item.PreviewUrl))
             {
                 string url = Thumbs.Sized(item.PreviewUrl, PreviewWidth, PreviewHeight);
-                list.Add(new MapPicture(Strings.PictureShot(1), false, () => FromBytes(Http.GetBytes(url, 15000))));
+                list.Add(new MapPicture(Strings.PictureShot(1), false, () => Textures.FromEncoded(Http.GetBytes(url, Http.LargeImageTimeoutMs))));
             }
 
             string vpk = WorkshopMaps.TreeFileOf(map.WorkshopId);
             if (vpk != null && File.Exists(vpk))
             {
-                List<VpkEntry> radars = Vpk.Find(vpk, (ext, dir, name) => ext == "vtex_c" && (dir == RadarDir || dir == OldRadarDir) &&
+                List<VpkEntry> radars = Vpk.Find(vpk, (ext, dir, name) => ext == GameAssets.TextureExt &&
+                                                                         (dir == GameAssets.Radars || dir == GameAssets.OldRadars) &&
                                                                          IsRadarName(name));
                 bool onlyMap = !map.OneOfSeveral;
                 AddRadars(list, radars, map.WorkshopMapName ?? "", vpk, onlyMap);
@@ -155,17 +152,14 @@ namespace CS2PracticeHost
             if (main == null && anyIfAlone)
                 main = Pick(all.Where(e => e.Name.IndexOf("_lower", StringComparison.OrdinalIgnoreCase) < 0).ToArray(), "");
 
-            if (main != null)
-            {
-                VpkEntry entry = main.Value;
-                list.Add(new MapPicture(lower != null ? Strings.PictureRadarUpper : Strings.PictureRadar, true,
-                                        () => Textures.Decode(Vpk.Read(vpk, entry))));
-            }
-            if (lower != null)
-            {
-                VpkEntry entry = lower.Value;
-                list.Add(new MapPicture(Strings.PictureRadarLower, true, () => Textures.Decode(Vpk.Read(vpk, entry))));
-            }
+            if (main != null) list.Add(Texture(lower != null ? Strings.PictureRadarUpper : Strings.PictureRadar, true, vpk, main.Value));
+            if (lower != null) list.Add(Texture(Strings.PictureRadarLower, true, vpk, lower.Value));
+        }
+
+        /// <summary>vpk 안의 게임 그림 한 장. 열 때 읽어 푼다.</summary>
+        private static MapPicture Texture(string label, bool isRadar, string vpk, VpkEntry entry)
+        {
+            return new MapPicture(label, isRadar, () => Textures.Decode(Vpk.Read(vpk, entry)));
         }
 
         /// <summary>이름이 <paramref name="prefix"/>로 시작하는 것 중 하나. 같은 그림이 이름만 달리 둘 든 경우가 많아 짧은 이름을 고른다.</summary>
@@ -175,14 +169,6 @@ namespace CS2PracticeHost
                                      .OrderBy(e => e.Name.Length).ThenBy(e => e.Name, StringComparer.Ordinal).ToArray();
             if (hits.Length == 0) return null;
             return hits[0];
-        }
-
-        private static Image FromBytes(byte[] bytes)
-        {
-            if (bytes == null) return null;
-            using (var stream = new MemoryStream(bytes))
-            using (var read = Image.FromStream(stream))
-                return new Bitmap(read);
         }
     }
 }

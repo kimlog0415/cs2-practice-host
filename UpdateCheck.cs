@@ -25,7 +25,7 @@ namespace CS2PracticeHost
         private static Version Fetch()
         {
             // 인터넷이 없거나 GitHub이 답하지 않는 것은 앱을 못 쓸 이유가 아니다
-            string body = Http.GetString(LatestApi, 5000);
+            string body = Http.GetString(LatestApi, Http.SmallTimeoutMs);
             if (body == null) return null;
 
             Match tag = Regex.Match(body, "\"tag_name\"\\s*:\\s*\"v?([0-9]+(?:\\.[0-9]+)*)\"");

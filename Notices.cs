@@ -30,7 +30,7 @@ namespace CS2PracticeHost
         public static bool Fetch()
         {
             // 인터넷이 없거나 사이트가 답하지 않는 것은 앱을 못 쓸 이유가 아니다
-            string json = Http.GetString(Links.Notices, 5000);
+            string json = Http.GetString(Links.Notices, Http.SmallTimeoutMs);
             Notice[] parsed = Parse(json);
             if (parsed == null) return false;   // 못 받았거나 깨진 파일로 받아 둔 것을 덮지 않는다
             if (!Copy.Replace(json)) return false;

@@ -158,6 +158,13 @@ namespace CS2PracticeHost
             public override Color CheckPressedBackground { get { return BlueFill; } }
         }
 
+        /// <summary>금 버튼 — 「지금 할 것」(▶·저장·새 버전 받기·고른 그림).</summary>
+        public static void FlatGold(ButtonBase button) { Flat(button, Gold, Gold, OnGold); }
+
+        /// <summary>보통 버튼 — 칸 바탕에 칸 테두리. 글자색만 다르게 줄 수 있다(덜 중요한 버튼은 SubText).</summary>
+        public static void FlatPlain(ButtonBase button) { FlatPlain(button, Text); }
+        public static void FlatPlain(ButtonBase button, Color fore) { Flat(button, Panel, Edge, fore); }
+
         /// <summary>납작한 버튼 — 바탕·테두리·글자색만 정한다.</summary>
         public static void Flat(ButtonBase button, Color back, Color border, Color fore)
         {

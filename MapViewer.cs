@@ -14,7 +14,13 @@ namespace CS2PracticeHost
     /// </summary>
     internal sealed class MapViewer : Form
     {
+        /// <summary>처음 열 때 그림 칸 크기 — 720p 그림이 16:9라 그 비율로.</summary>
+        private static readonly Size StageSize = new Size(960, 540);
+        private static readonly Size SmallestWindow = new Size(480, 320);
+
         private const int StripHeight = 52;
+        private const int HintWidth = 220;
+        private const int ButtonHeight = 30, ButtonMinWidth = 70, ButtonGap = 6;
 
         /// <summary>그림 양옆을 누르면 넘어간다. 그 폭(그림 칸 폭에 대한 비율).</summary>
         private const float FlipZone = 0.18f;
@@ -39,8 +45,8 @@ namespace CS2PracticeHost
             BackColor = Theme.Bottom;
             ForeColor = Theme.Text;
             Font = Theme.UiFont(9.5f);
-            ClientSize = new Size(960, 540 + StripHeight);
-            MinimumSize = new Size(480, 320);
+            ClientSize = new Size(StageSize.Width, StageSize.Height + StripHeight);
+            MinimumSize = SmallestWindow;
             KeyPreview = true;
 
             _stage = new Stage { Dock = DockStyle.Fill };
@@ -55,7 +61,7 @@ namespace CS2PracticeHost
             };
             _hint = new Label
             {
-                Dock = DockStyle.Right, Width = 220, Text = Strings.PicturesHint, ForeColor = Theme.SubText,
+                Dock = DockStyle.Right, Width = HintWidth, Text = Strings.PicturesHint, ForeColor = Theme.SubText,
                 TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 12, 0),
             };
             bottom.Controls.Add(_strip);
@@ -80,8 +86,8 @@ namespace CS2PracticeHost
                 int index = i;
                 var button = new Button
                 {
-                    Text = pictures[i].Label, AutoSize = true, Height = 30, Margin = new Padding(0, 0, 6, 0),
-                    MinimumSize = new Size(70, 30), TabStop = false,
+                    Text = pictures[i].Label, AutoSize = true, Height = ButtonHeight, Margin = new Padding(0, 0, ButtonGap, 0),
+                    MinimumSize = new Size(ButtonMinWidth, ButtonHeight), TabStop = false,
                 };
                 button.Click += (s, ev) => ShowPicture(index);
                 _buttons.Add(button);
@@ -96,8 +102,8 @@ namespace CS2PracticeHost
             _current = index;
             for (int i = 0; i < _buttons.Count; i++)
             {
-                bool on = i == index;
-                Theme.Flat(_buttons[i], on ? Theme.Gold : Theme.Panel, on ? Theme.Gold : Theme.Edge, on ? Theme.OnGold : Theme.Text);
+                if (i == index) Theme.FlatGold(_buttons[i]);
+                else Theme.FlatPlain(_buttons[i]);
             }
             _stage.Arrows = _pictures.Count > 1;
             _hint.Visible = _pictures.Count > 1;   // 한 장뿐이면 넘길 게 없다
@@ -178,6 +184,9 @@ namespace CS2PracticeHost
             public bool Arrows;
             public Color Fill = Color.Black;
 
+            // 넘김 화살표 — 가장자리에서 떨어진 거리, 동그라미 반지름, 꺾쇠 반 폭·반 높이
+            private const int ArrowInset = 28, ArrowRadius = 18, ChevronHalfWidth = 5, ChevronHalfHeight = 9;
+
             public Stage()
             {
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -200,8 +209,8 @@ namespace CS2PracticeHost
                                           TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
                 if (Arrows)
                 {
-                    DrawArrow(g, new Point(28, Height / 2), -1);
-                    DrawArrow(g, new Point(Width - 28, Height / 2), 1);
+                    DrawArrow(g, new Point(ArrowInset, Height / 2), -1);
+                    DrawArrow(g, new Point(Width - ArrowInset, Height / 2), 1);
                 }
             }
 
@@ -209,15 +218,15 @@ namespace CS2PracticeHost
             private static void DrawArrow(Graphics g, Point center, int direction)
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                const int R = 18;
+                const int R = ArrowRadius;
                 using (var back = new SolidBrush(Color.FromArgb(150, Theme.Bottom)))
                     g.FillEllipse(back, center.X - R, center.Y - R, R * 2, R * 2);
                 using (var pen = new Pen(Theme.Text, 2.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 {
-                    int dx = 5 * direction;
+                    int dx = ChevronHalfWidth * direction, dy = ChevronHalfHeight;
                     g.DrawLines(pen, new[]
                     {
-                        new Point(center.X - dx, center.Y - 9), new Point(center.X + dx, center.Y), new Point(center.X - dx, center.Y + 9),
+                        new Point(center.X - dx, center.Y - dy), new Point(center.X + dx, center.Y), new Point(center.X - dx, center.Y + dy),
                     });
                 }
             }

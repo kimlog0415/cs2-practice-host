@@ -27,6 +27,15 @@ namespace CS2PracticeHost
         /// <summary>GitHub은 이게 없으면 거절한다. Steam·사이트에도 같이 보낸다.</summary>
         private const string UserAgent = "CS2PracticeHost";
 
+        /// <summary>작은 JSON(공지·맵 목록·새 버전). 인터넷이 없으면 금방 포기하고 저장해 둔 것을 쓴다.</summary>
+        public const int SmallTimeoutMs = 5000;
+
+        /// <summary>타일용 작은 그림.</summary>
+        public const int ImageTimeoutMs = 8000;
+
+        /// <summary>그림 보기용 큰 그림(1280×720). 창이 「불러오는 중」을 보여 주며 기다린다.</summary>
+        public const int LargeImageTimeoutMs = 15000;
+
         static Http()
         {
             // .NET Framework 4.8의 기본값이 옛 프로토콜이라 GitHub·Steam이 거절한다

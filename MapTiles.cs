@@ -405,9 +405,7 @@ namespace CS2PracticeHost
             try
             {
                 // 파일을 연 채로 두지 않게 메모리로 읽어 들인다
-                using (var stream = new MemoryStream(File.ReadAllBytes(path)))
-                using (var read = Image.FromStream(stream))
-                    image = new Bitmap(read);
+                image = Textures.FromEncoded(File.ReadAllBytes(path));
             }
             catch (Exception) { return null; }   // 깨진 파일이면 이름만 보인다
 
@@ -426,13 +424,10 @@ namespace CS2PracticeHost
                 if (item == null || !IsSteamImage(item.PreviewUrl)) continue;
 
                 // 인터넷이 없으면 이름만 보인다. 다음에 켤 때 다시 받는다
-                if (Http.Download(Sized(item.PreviewUrl), PathOf(id), 8000)) gained = true;
+                if (Http.Download(Sized(item.PreviewUrl), PathOf(id), Http.ImageTimeoutMs)) gained = true;
             }
             return gained;
         }
-
-        /// <summary>메뉴용 맵 그림이 든 자리. 게임이 맵 고르는 화면에 쓰는 360p 판이다.</summary>
-        private const string ScreenshotDir = "panorama/images/map_icons/screenshots/360p";
 
         /// <summary>
         /// 기본 맵 그림 중 아직 없는 것만 게임 파일에서 꺼낸다. 돌려주는 값은 「새로 만든 게 있나」. 뒤에서 부른다.
@@ -443,13 +438,14 @@ namespace CS2PracticeHost
             string[] missing = mapIds.Distinct().Where(id => !File.Exists(BuiltInPathOf(id))).ToArray();
             if (missing.Length == 0 || Cs2Paths.InstallDir == null) return false;
 
-            string pak = Path.Combine(Cs2Paths.CsgoDir, "pak01_dir.vpk");
+            string pak = Cs2Paths.Pak01;
             Dictionary<string, VpkEntry> found;
             try
             {
-                var wanted = new HashSet<string>(missing.Select(id => id + "_png"));
-                found = Vpk.Find(pak, (ext, dir, name) => ext == "vtex_c" && dir == ScreenshotDir && wanted.Contains(name))
-                    .ToDictionary(e => e.Name.Substring(0, e.Name.Length - "_png".Length));
+                var wanted = new HashSet<string>(missing.Select(id => id + GameAssets.PngSuffix));
+                found = Vpk.Find(pak, (ext, dir, name) => ext == GameAssets.TextureExt && dir == GameAssets.Screenshots360 &&
+                                                         wanted.Contains(name))
+                    .ToDictionary(e => e.Name.Substring(0, e.Name.Length - GameAssets.PngSuffix.Length));
             }
             catch (Exception) { return false; }   // 게임 업데이트 중이거나 형식이 바뀌었으면 색으로 남는다
 
@@ -458,19 +454,19 @@ namespace CS2PracticeHost
             {
                 try
                 {
-                    byte[] png = PngInside(Vpk.Read(pak, hit.Value));
-                    if (png == null) continue;
-                    Directory.CreateDirectory(Path.GetDirectoryName(BuiltInPathOf(hit.Key)));
-                    using (var stream = new MemoryStream(png))
-                    using (var full = Image.FromStream(stream))
-                    using (var small = new Bitmap(Width, Height))
+                    using (Bitmap full = Textures.Decode(Vpk.Read(pak, hit.Value)))
                     {
-                        using (Graphics g = Graphics.FromImage(small))
+                        if (full == null) continue;
+                        Directory.CreateDirectory(Path.GetDirectoryName(BuiltInPathOf(hit.Key)));
+                        using (var small = new Bitmap(Width, Height))
                         {
-                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                            g.DrawImage(full, 0, 0, small.Width, small.Height);
+                            using (Graphics g = Graphics.FromImage(small))
+                            {
+                                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                                g.DrawImage(full, 0, 0, small.Width, small.Height);
+                            }
+                            small.Save(BuiltInPathOf(hit.Key), System.Drawing.Imaging.ImageFormat.Png);
                         }
-                        small.Save(BuiltInPathOf(hit.Key), System.Drawing.Imaging.ImageFormat.Png);
                     }
                     gained = true;
                 }
@@ -479,28 +475,14 @@ namespace CS2PracticeHost
             return gained;
         }
 
-        /// <summary>메뉴용 그림은 vtex_c 안에 PNG가 통째로 들어 있다(텍스처 머리 뒤). 그 PNG만 잘라 낸다.</summary>
-        private static byte[] PngInside(byte[] vtex)
-        {
-            byte[] signature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
-            for (int i = 0; i + signature.Length <= vtex.Length; i++)
-            {
-                bool match = true;
-                for (int j = 0; j < signature.Length && match; j++) match = vtex[i + j] == signature[j];
-                if (!match) continue;
-                var png = new byte[vtex.Length - i];
-                Buffer.BlockCopy(vtex, i, png, 0, png.Length);
-                return png;   // 뒤에 남는 바이트가 있어도 Image.FromStream은 IEND에서 멈춘다
-            }
-            return null;
-        }
+        private const string SteamImageHost = "steamusercontent.com";
 
         /// <summary>Steam이 그림을 두는 곳만 받는다. 캐시에 엉뚱한 주소가 들어 있어도 따라가지 않게.</summary>
         internal static bool IsSteamImage(string url)
         {
             Uri uri;
             return url != null && Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.Scheme == Uri.UriSchemeHttps &&
-                   (uri.Host == "images.steamusercontent.com" || uri.Host.EndsWith(".steamusercontent.com"));
+                   (uri.Host == SteamImageHost || uri.Host.EndsWith("." + SteamImageHost));
         }
 
         /// <summary>원본은 몇 MB씩 된다. Steam 그림 서버에 타일에 맞는 크기로 줄여 달라고 한다.</summary>
