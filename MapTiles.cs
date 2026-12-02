@@ -167,7 +167,7 @@ namespace CS2PracticeHost
                 using (Graphics sg = Graphics.FromImage(_scaled))
                 {
                     sg.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    sg.DrawImage(_picture, Fit(_picture.Size, new Rectangle(0, 0, Width, Height)));
+                    sg.DrawImage(_picture, Theme.Cover(_picture.Size, new Rectangle(0, 0, Width, Height)));
                 }
             }
             g.DrawImageUnscaled(_scaled, 0, 0);
@@ -311,14 +311,6 @@ namespace CS2PracticeHost
                     g.FillEllipse(fill, icon.X + (1 + i * 5) * sc, icon.Y + 7 * sc, 3 * sc, 3 * sc);   // 기타
                 return icon.Width;
             }
-        }
-
-        /// <summary>그림 비율을 지킨 채 칸을 채운다(넘치는 쪽은 잘린다). 늘이면 맵이 찌그러져 보인다.</summary>
-        private static Rectangle Fit(Size image, Rectangle area)
-        {
-            float scale = Math.Max((float)area.Width / image.Width, (float)area.Height / image.Height);
-            int w = (int)(image.Width * scale), h = (int)(image.Height * scale);
-            return new Rectangle(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h);
         }
 
         private static readonly Color[] Palette =

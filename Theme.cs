@@ -83,6 +83,27 @@ namespace CS2PracticeHost
         }
 
         /// <summary>
+        /// 그림을 비율 지켜 칸을 꽉 채우는 자리(cover). 넘치는 쪽은 칸 밖으로 나가 잘린다 — 타일·작은 그림.
+        /// 늘이면 맵이 찌그러져 보인다.
+        /// </summary>
+        public static Rectangle Cover(Size image, Rectangle area)
+        {
+            return Centered(image, area, Math.Max((float)area.Width / image.Width, (float)area.Height / image.Height));
+        }
+
+        /// <summary>그림을 비율 지켜 칸 안에 다 넣는 자리(contain). 미니맵 끝이 잘리면 안 된다.</summary>
+        public static Rectangle Contain(Size image, Rectangle area)
+        {
+            return Centered(image, area, Math.Min((float)area.Width / image.Width, (float)area.Height / image.Height));
+        }
+
+        private static Rectangle Centered(Size image, Rectangle area, float scale)
+        {
+            int w = (int)(image.Width * scale), h = (int)(image.Height * scale);
+            return new Rectangle(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h);
+        }
+
+        /// <summary>
         /// 컨트롤 모서리를 둥글게 깎는다. 크기가 바뀌면 저절로 다시 깎는다 — 깎은 모양(Region)은 그 크기에 박혀서,
         /// 창을 키울 수 있게 한 1.4.3에서 타일·타일 칸·▶ 버튼이 만들 때 크기로 잘려 이름·별·글자가 사라졌다.
         /// </summary>

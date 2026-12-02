@@ -188,26 +188,6 @@ namespace CS2PracticeHost
             base.OnFormClosed(e);
         }
 
-        /// <summary>그림을 비율 지켜 칸 안에 다 넣는 자리(contain). 미니맵 끝이 잘리면 안 된다.</summary>
-        private static Rectangle Contain(Size image, Rectangle area)
-        {
-            float scale = Math.Min((float)area.Width / image.Width, (float)area.Height / image.Height);
-            return Centered(image, area, scale);
-        }
-
-        /// <summary>그림을 비율 지켜 칸을 꽉 채우는 자리(cover). 넘치는 쪽은 칸 밖으로 나가 잘린다.</summary>
-        private static Rectangle Cover(Size image, Rectangle area)
-        {
-            float scale = Math.Max((float)area.Width / image.Width, (float)area.Height / image.Height);
-            return Centered(image, area, scale);
-        }
-
-        private static Rectangle Centered(Size image, Rectangle area, float scale)
-        {
-            int w = (int)(image.Width * scale), h = (int)(image.Height * scale);
-            return new Rectangle(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h);
-        }
-
         /// <summary>그림 칸. 비율을 지켜 칸 안에 다 들어가게 그린다(타일과 달리 잘라 내지 않는다).</summary>
         private sealed class Stage : Control
         {
@@ -234,7 +214,7 @@ namespace CS2PracticeHost
                 {
                     g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                     g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                    g.DrawImage(Picture, Contain(Picture.Size, ClientRectangle));
+                    g.DrawImage(Picture, Theme.Contain(Picture.Size, ClientRectangle));
                 }
                 if (Message != null)
                     TextRenderer.DrawText(g, Message, Theme.UiFont(11), ClientRectangle, Theme.SubText,
@@ -311,7 +291,7 @@ namespace CS2PracticeHost
                         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                         g.Clear(_isRadar ? Theme.Well : Color.Black);
-                        g.DrawImage(image, _isRadar ? Contain(image.Size, area) : Cover(image.Size, area));
+                        g.DrawImage(image, _isRadar ? Theme.Contain(image.Size, area) : Theme.Cover(image.Size, area));
                     }
                     if (_small != null) _small.Dispose();
                     _small = small;
