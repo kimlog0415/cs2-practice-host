@@ -40,6 +40,15 @@ namespace CS2PracticeHost
         public static readonly Color BannerOpenBack = Color.FromArgb(19, 58, 38);
         public static readonly Color BannerOpenText = Color.FromArgb(169, 240, 191);
 
+        // 그림 위에 까는 반투명 — 그림이 밝아도 글자·모양이 읽히게. 숫자가 클수록 진하다
+        public static readonly Color ShadeClear = Color.FromArgb(0, Bottom);       // 타일 아래 그늘 — 시작(투명)
+        public static readonly Color ShadeFade = Color.FromArgb(235, Bottom);      // 타일 아래 그늘 — 끝
+        public static readonly Color ShadeNote = Color.FromArgb(200, Bottom);      // 타일 메모 띠
+        public static readonly Color ShadeLabel = Color.FromArgb(170, Bottom);     // 그림 창 작은 그림 이름 띠
+        public static readonly Color ShadeArrow = Color.FromArgb(150, Bottom);     // 그림 창 넘김 화살표 동그라미
+        public static readonly Color StarIdle = Color.FromArgb(150, Text);         // 별 안 붙은 타일의 별 테두리
+        public static readonly Color Veil = Color.FromArgb(110, 0, 0, 0);          // 그림 창 안 고른 작은 그림 가림
+
         private static readonly Dictionary<string, Font> Fonts = new Dictionary<string, Font>();
 
         /// <summary>

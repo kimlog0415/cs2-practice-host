@@ -251,7 +251,7 @@ namespace CS2PracticeHost
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 const int R = ArrowRadius;
-                using (var back = new SolidBrush(Color.FromArgb(150, Theme.Bottom)))
+                using (var back = new SolidBrush(Theme.ShadeArrow))
                     g.FillEllipse(back, center.X - R, center.Y - R, R * 2, R * 2);
                 using (var pen = new Pen(Theme.Text, 2.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 {
@@ -271,7 +271,6 @@ namespace CS2PracticeHost
         private sealed class Chip : Control
         {
             private const int Border = 2, Radius = 4, LabelHeight = 18;
-            private static readonly Color Veil = Color.FromArgb(110, 0, 0, 0);
 
             private readonly bool _isRadar;
             private Bitmap _small;
@@ -288,7 +287,6 @@ namespace CS2PracticeHost
 
             /// <summary>확인기가 읽는다 — 칸마다 어떤 그림인지.</summary>
             public string Label { get { return Text; } }
-            public bool HasPicture { get { return _small != null; } }
 
             /// <summary>읽기가 끝났나(그림이 있든 못 읽었든).</summary>
             public bool Settled { get { return _loaded; } }
@@ -347,7 +345,7 @@ namespace CS2PracticeHost
                         var band = new Rectangle(0, Height - LabelHeight, Width, LabelHeight);
                         Rectangle textArea = _small == null ? ClientRectangle : band;
                         if (_small != null)
-                            using (var shade = new SolidBrush(Color.FromArgb(170, Theme.Bottom))) g.FillRectangle(shade, band);
+                            using (var shade = new SolidBrush(Theme.ShadeLabel)) g.FillRectangle(shade, band);
                         TextRenderer.DrawText(g, _small == null && !_loaded ? "…" : ShortLabel(), Theme.UiFont(8), textArea,
                                               _selected ? Theme.Text : Theme.SubText,
                                               TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
@@ -355,7 +353,7 @@ namespace CS2PracticeHost
                     }
 
                     if (!_selected && !_hover)
-                        using (var veil = new SolidBrush(Veil)) g.FillRectangle(veil, box);
+                        using (var veil = new SolidBrush(Theme.Veil)) g.FillRectangle(veil, box);
                     g.ResetClip();
                 }
 

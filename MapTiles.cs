@@ -196,7 +196,7 @@ namespace CS2PracticeHost
             var shade = new Rectangle(0, Height - (int)(46 * sc), Width, (int)(46 * sc));
             // 붓은 위아래로 한 줄씩 넓게 잡는다 — 딱 맞추면 GDI+가 첫 줄을 끝 색으로 칠해 그림 위에 가로줄이 비쳤다
             var brushBox = new Rectangle(shade.X, shade.Y - 1, shade.Width, shade.Height + 2);
-            using (var fade = new LinearGradientBrush(brushBox, Color.FromArgb(0, Theme.Bottom), Color.FromArgb(235, Theme.Bottom),
+            using (var fade = new LinearGradientBrush(brushBox, Theme.ShadeClear, Theme.ShadeFade,
                                                       LinearGradientMode.Vertical))
                 g.FillRectangle(fade, shade);
 
@@ -229,7 +229,7 @@ namespace CS2PracticeHost
         private void DrawStar(Graphics g)
         {
             Rectangle box = StarBox;
-            if (!_favorite && !_hover) { DrawStarShape(g, box, Color.FromArgb(150, Theme.Text), false, 90); return; }
+            if (!_favorite && !_hover) { DrawStarShape(g, box, Theme.StarIdle, false, 90); return; }
             DrawStarShape(g, box, _favorite ? Theme.Gold : Theme.Text, _favorite, 170);
         }
 
@@ -253,7 +253,7 @@ namespace CS2PracticeHost
                 int width = Math.Min(maxWidth, need.Width + pad * 2);
                 var band = new Rectangle(pad, pad, width, height);
                 using (GraphicsPath path = Theme.Rounded(band, (int)(4 * sc)))
-                using (var back = new SolidBrush(Color.FromArgb(200, Theme.Bottom)))
+                using (var back = new SolidBrush(Theme.ShadeNote))
                     g.FillPath(back, path);
                 TextRenderer.DrawText(g, _note, font, new Rectangle(band.X + pad, band.Y, band.Width - pad * 2, band.Height),
                                       Theme.Gold, flags);
