@@ -1,5 +1,15 @@
 # 변경 내역 / Changelog
 
+## 1.4.9 (2026-12-02)
+
+- 그림 크게 보기 창 아래에 그 맵의 그림들이 작은 그림으로 줄지어 보입니다. 눌러서 바로 그 그림으로 넘어갑니다.
+
+---
+
+- The picture viewer now shows that map's pictures as a row of small previews at the bottom. Click one to jump straight to it.
+
+---
+
 ## 1.4.8 (2026-11-30)
 
 - 맵 그림을 두 번 누르거나 오른쪽 클릭 메뉴의 「그림 크게 보기」를 고르면 그 맵의 그림을 크게 넘겨 볼 수 있습니다.
