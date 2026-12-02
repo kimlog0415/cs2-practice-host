@@ -172,6 +172,37 @@ namespace CS2PracticeHost
             ForeColor = Theme.Text;
             DoubleBuffered = true;
 
+            BuildHeaderRight();
+
+            Controls.Add(_mode);
+            Controls.Add(_map);
+
+            _tabs.Location = new Point(Frame.Edge, Frame.TabsTop);
+            _tabs.Size = new Size(Frame.Inner, Frame.TabsHeight);
+            _tabs.BackColor = Color.Transparent;
+            Controls.Add(_tabs);
+
+            BuildTileArea();
+
+            int x = Frame.TileLeft;
+            AddRow(_bots, ref x);
+            AddRow(_level, ref x);
+            AddRow(_team, ref x);
+
+            BuildStatusAndButtons();
+
+            BuildUpdateOverlay();
+
+            SetStaticText();
+            SetAnchors();
+            MinimumSize = Size;
+            Resize += (s, e) => LayoutOnResize();
+            LayoutOnResize();
+        }
+
+        /// <summary>머리 오른쪽 — 상태 띠·언어·?·톱니. 오른쪽 끝에서부터 Frame이 자리를 셈한다.</summary>
+        private void BuildHeaderRight()
+        {
             // 상태 띠 — 머리 오른쪽의 둥근 알약. 색은 상태마다 SetBanner가 정한다
             _banner.Location = new Point(Frame.BannerLeft, Frame.HeadTop);
             _banner.Size = new Size(Frame.BannerWidth, Frame.HeadButton);
@@ -205,22 +236,11 @@ namespace CS2PracticeHost
             _settingsButton.Paint += (s, e) => DrawGear(e.Graphics, _settingsButton.ClientRectangle);
             Theme.FlatPlain(_settingsButton);
             Controls.Add(_settingsButton);
+        }
 
-            Controls.Add(_mode);
-            Controls.Add(_map);
-
-            _tabs.Location = new Point(Frame.Edge, Frame.TabsTop);
-            _tabs.Size = new Size(Frame.Inner, Frame.TabsHeight);
-            _tabs.BackColor = Color.Transparent;
-            Controls.Add(_tabs);
-
-            BuildTileArea();
-
-            int x = Frame.TileLeft;
-            AddRow(_bots, ref x);
-            AddRow(_level, ref x);
-            AddRow(_team, ref x);
-
+        /// <summary>아래 — 안내 칸과 버튼 줄(▶ 시작·링크 복사·주소 복사).</summary>
+        private void BuildStatusAndButtons()
+        {
             _status.Location = new Point(Frame.Edge, Frame.StatusTop);
             // 안내가 일곱 줄이라 120에서는 마지막 줄 「방장이 메뉴로 나가면 서버가 닫혀요」가 잘려 있었다(2026-11-30 디렉터 「칸 키워서」).
             // 모드·창작마당 안내가 붙으면 더 길어진다 — 확인기가 모드마다 들어가는지 잰다
@@ -255,14 +275,6 @@ namespace CS2PracticeHost
             Theme.FlatPlain(_copyAddress, Theme.SubText);
             Controls.Add(_copyAddress);
             Theme.Round(_copyAddress, 8);
-
-            BuildUpdateOverlay();
-
-            SetStaticText();
-            SetAnchors();
-            MinimumSize = Size;
-            Resize += (s, e) => LayoutOnResize();
-            LayoutOnResize();
         }
 
         /// <summary>
@@ -465,6 +477,51 @@ namespace CS2PracticeHost
         /// </summary>
         private void BuildTileArea()
         {
+            BuildSideTabs();
+
+            // 윈도우 기본 스크롤바는 어두운 화면에서 흰 막대로 튀었다(디렉터 지적). 타일 칸을 그 막대 폭만큼
+            // 넓혀 바깥 틀에 가려지게 하고, 대신 얇은 막대(_thumb)를 직접 그린다
+            _tileHost.Location = new Point(Frame.TileLeft, Frame.BodyTop);
+            _tileHost.Size = new Size(Frame.TileWidth, Frame.TileHeight);
+            _tileHost.BackColor = Theme.Well;
+            Controls.Add(_tileHost);
+            Theme.Round(_tileHost, 8);
+
+            _tileArea.Location = new Point(0, 0);
+            _tileArea.Size = new Size(_tileHost.Width + SystemInformation.VerticalScrollBarWidth, _tileHost.Height);
+            _tileArea.FlowDirection = FlowDirection.LeftToRight;
+            _tileArea.WrapContents = true;
+            _tileArea.AutoScroll = true;
+            _tileArea.BackColor = Theme.Well;
+            _tileArea.Padding = new Padding(6);
+            _tileArea.Scroll += (s, e) => UpdateThumb();
+            _tileArea.Layout += (s, e) => UpdateThumb();
+            _tileHost.Controls.Add(_tileArea);
+
+            _thumb.Width = 6;
+            _thumb.BackColor = Theme.Edge;
+            _thumb.Cursor = Cursors.Hand;
+            _thumb.Visible = false;
+            Theme.Round(_thumb, 3);
+            _thumb.MouseDown += (s, e) => { _dragFrom = e.Y; };
+            _thumb.MouseMove += OnThumbDrag;
+            _thumb.MouseUp += (s, e) => { _dragFrom = -1; };
+            _thumb.MouseEnter += (s, e) => _thumb.BackColor = Theme.Blue;
+            _thumb.MouseLeave += (s, e) => _thumb.BackColor = Theme.Edge;
+            _tileHost.Controls.Add(_thumb);
+            _thumb.BringToFront();
+
+            // 타일은 포커스를 못 받아서 휠이 타일 칸에 안 온다. 커서가 칸 위에 있으면 휠을 여기서 받는다
+            Application.AddMessageFilter(this);
+            Disposed += (s, e) => Application.RemoveMessageFilter(this);
+        }
+
+        /// <summary>
+        /// 타일 칸 왼쪽 — 내장·창작마당 탭, 그 아래 빈자리에 찾기·종류.
+        /// 타일 칸 위에 두면 타일 한 줄이 줄어든다.
+        /// </summary>
+        private void BuildSideTabs()
+        {
             int y = Frame.BodyTop;
             foreach (RadioButton kind in new[] { _kindBuiltIn, _kindWorkshop })
             {
@@ -516,42 +573,6 @@ namespace CS2PracticeHost
             _kindFilter.DrawItem += DrawComboItem;
             _kindFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
             Controls.Add(_kindFilter);
-
-            // 윈도우 기본 스크롤바는 어두운 화면에서 흰 막대로 튀었다(디렉터 지적). 타일 칸을 그 막대 폭만큼
-            // 넓혀 바깥 틀에 가려지게 하고, 대신 얇은 막대(_thumb)를 직접 그린다
-            _tileHost.Location = new Point(Frame.TileLeft, Frame.BodyTop);
-            _tileHost.Size = new Size(Frame.TileWidth, Frame.TileHeight);
-            _tileHost.BackColor = Theme.Well;
-            Controls.Add(_tileHost);
-            Theme.Round(_tileHost, 8);
-
-            _tileArea.Location = new Point(0, 0);
-            _tileArea.Size = new Size(_tileHost.Width + SystemInformation.VerticalScrollBarWidth, _tileHost.Height);
-            _tileArea.FlowDirection = FlowDirection.LeftToRight;
-            _tileArea.WrapContents = true;
-            _tileArea.AutoScroll = true;
-            _tileArea.BackColor = Theme.Well;
-            _tileArea.Padding = new Padding(6);
-            _tileArea.Scroll += (s, e) => UpdateThumb();
-            _tileArea.Layout += (s, e) => UpdateThumb();
-            _tileHost.Controls.Add(_tileArea);
-
-            _thumb.Width = 6;
-            _thumb.BackColor = Theme.Edge;
-            _thumb.Cursor = Cursors.Hand;
-            _thumb.Visible = false;
-            Theme.Round(_thumb, 3);
-            _thumb.MouseDown += (s, e) => { _dragFrom = e.Y; };
-            _thumb.MouseMove += OnThumbDrag;
-            _thumb.MouseUp += (s, e) => { _dragFrom = -1; };
-            _thumb.MouseEnter += (s, e) => _thumb.BackColor = Theme.Blue;
-            _thumb.MouseLeave += (s, e) => _thumb.BackColor = Theme.Edge;
-            _tileHost.Controls.Add(_thumb);
-            _thumb.BringToFront();
-
-            // 타일은 포커스를 못 받아서 휠이 타일 칸에 안 온다. 커서가 칸 위에 있으면 휠을 여기서 받는다
-            Application.AddMessageFilter(this);
-            Disposed += (s, e) => Application.RemoveMessageFilter(this);
         }
 
         private const int WM_MOUSEWHEEL = 0x020A;
