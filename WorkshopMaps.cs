@@ -155,18 +155,8 @@ namespace CS2PracticeHost
         }
 
         /// <summary>
-        /// vpk 목차에서 `maps` 바로 아래의 `.vpk` 이름들. 그게 게임이 여는 맵이다.
-        /// `maps/maps/prefabs/...`의 하늘 상자 같은 것은 바로 아래가 아니라 안 걸린다.
-        /// </summary>
-        internal static string[] MapNamesIn(string vpk)
-        {
-            string[] maps, overviews;
-            NamesIn(vpk, out maps, out overviews);
-            return maps;
-        }
-
-        /// <summary>
         /// 목차 한 번으로 맵 이름(`maps/이름.vpk`)과 미니맵 정보가 있는 이름(`resource/overviews/이름.txt`)을 같이 모은다.
+        /// 맵은 `maps` 바로 아래의 `.vpk`만 — 그게 게임이 여는 맵이다. `maps/maps/prefabs/...`의 하늘 상자 같은 것은 안 걸린다.
         /// 전에는 같은 목차를 두 번 읽었다. 없는 파일·중간에 끊긴 파일이면 둘 다 빈 목록.
         /// </summary>
         private static void NamesIn(string vpk, out string[] maps, out string[] overviews)
