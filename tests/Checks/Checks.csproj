@@ -34,6 +34,7 @@
     <Compile Include="..\..\Vpk.cs" />
     <Compile Include="..\..\Notices.cs" />
     <Compile Include="..\..\Textures.cs" />
+    <Compile Include="..\..\Textures.Bc7.cs" />
     <Compile Include="..\..\Theme.cs" />
     <Compile Include="..\..\Settings.cs" />
     <Compile Include="..\..\Strings.cs" />
