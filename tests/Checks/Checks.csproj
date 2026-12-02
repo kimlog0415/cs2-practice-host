@@ -26,6 +26,10 @@
     <Compile Include="..\..\Cs2Watcher.cs" />
     <Compile Include="..\..\GameData.cs" />
     <Compile Include="..\..\MainForm.cs" />
+    <Compile Include="..\..\MainForm.Screen.cs" />
+    <Compile Include="..\..\MainForm.Tiles.cs" />
+    <Compile Include="..\..\MainForm.Marks.cs" />
+    <Compile Include="..\..\MainForm.Launch.cs" />
     <Compile Include="..\..\MapTiles.cs" />
     <Compile Include="..\..\MapPictures.cs" />
     <Compile Include="..\..\MapViewer.cs" />
