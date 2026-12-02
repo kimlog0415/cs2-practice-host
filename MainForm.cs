@@ -111,12 +111,51 @@ namespace CS2PracticeHost
 
         // ---------- 화면 ----------
 
+        /// <summary>
+        /// 창 배치(980 폭 기준). 서로 맞물린 자리는 앞 칸에서 셈한다 — 안내 칸을 키우면 버튼 줄이 따라 내려가고
+        /// 창 높이도 따라 는다(11-30 안내 칸 120→160 때 창 높이 770→810을 손으로 맞췄다). 창을 키우면 앵커와
+        /// LayoutOnResize가 여기서부터 늘린다.
+        /// </summary>
+        private static class Frame
+        {
+            public const int WindowWidth = 980, Edge = 20, Inner = WindowWidth - 2 * Edge;   // 940
+
+            // 머리 줄 — 오른쪽 끝에서 톱니·?·언어·상태 띠 순으로
+            public const int HeadTop = 12, HeadButton = 32, HeadGap = 4, LangWidth = 36, BannerWidth = 344, BannerGap = 8;
+            public const int SettingsLeft = WindowWidth - Edge - HeadButton;   // 928
+            public const int HelpLeft = SettingsLeft - HeadGap - HeadButton;   // 892
+            public const int LangLeft = HelpLeft - HeadGap - LangWidth;        // 852
+            public const int BannerLeft = LangLeft - BannerGap - BannerWidth;  // 500
+
+            // 머리 아래 선 · 모드 탭 · 탭 아래 선
+            public const int HeadLine = 56, TabsTop = HeadLine + 1, TabsHeight = 42;
+            public const int TabsLine = TabsTop + TabsHeight + 1;              // 100
+
+            // 가운데 — 왼쪽 탭(내장·창작마당, 찾기·종류)과 타일 칸
+            public const int BodyTop = TabsLine + 12;                          // 112
+            public const int SideWidth = 96, TileLeft = Edge + SideWidth + 12; // 128
+            public const int TileWidth = WindowWidth - Edge - TileLeft;        // 832
+            public const int TileHeight = 380;
+
+            // 아래 — 콤보 줄(봇·난이도·팀) · 안내 칸 · 버튼 줄
+            public const int RowGap = 12;
+            public const int ComboWidth = (TileWidth - 2 * RowGap) / 3;        // 269
+            public const int RowLabelTop = BodyTop + TileHeight + 12;          // 504
+            public const int RowBoxTop = RowLabelTop + 18;                     // 522
+            public const int StatusTop = RowBoxTop + 34;                       // 556
+            public const int StatusHeight = 160;
+            public const int ButtonTop = StatusTop + StatusHeight + 14;        // 730
+            public const int ButtonHeight = 56, ButtonGap = 10;
+            public const int LaunchWidth = 440, CopyLinkWidth = 280;           // 주소 버튼은 남은 폭(200)
+            public const int WindowHeight = ButtonTop + ButtonHeight + 24;     // 810
+        }
+
         private void BuildLayout()
         {
             // 포터블 exe라 설치 목록에도 안 뜬다. 쓰는 판이 몇인지 볼 곳이 창 제목뿐이다
             Text = Program.Title + " " + MyVersion;
             Font = Theme.UiFont(10);
-            ClientSize = new Size(980, 810);   // 상태 칸을 키운 만큼(40) 길어졌다 — 2026-11-30
+            ClientSize = new Size(Frame.WindowWidth, Frame.WindowHeight);
             // 함께 써 본 사람이 최대화가 안 돼 답답하다고 했다. 창을 키울 수 있게 열고,
             // 커진 자리는 맵 타일이 먹는다(타일 칸이 FlowLayoutPanel이라 저절로 늘어난다).
             // 작은 화면에서도 쓰던 대로 되게 지금 크기를 최소로 박는다 — 더 줄면 칸이 겹친다.
@@ -134,16 +173,16 @@ namespace CS2PracticeHost
             DoubleBuffered = true;
 
             // 상태 띠 — 머리 오른쪽의 둥근 알약. 색은 상태마다 SetBanner가 정한다
-            _banner.Location = new Point(500, 12);   // 톱니가 들어오며 36 왼쪽으로
-            _banner.Size = new Size(344, 32);
+            _banner.Location = new Point(Frame.BannerLeft, Frame.HeadTop);
+            _banner.Size = new Size(Frame.BannerWidth, Frame.HeadButton);
             _banner.TextAlign = ContentAlignment.MiddleLeft;
             _banner.Padding = new Padding(12, 0, 0, 0);
             _banner.Font = Theme.UiFont(9.5f, FontStyle.Bold);
             Controls.Add(_banner);
             Theme.Round(_banner, 16);
 
-            _lang.Location = new Point(852, 12);
-            _lang.Size = new Size(36, 32);
+            _lang.Location = new Point(Frame.LangLeft, Frame.HeadTop);
+            _lang.Size = new Size(Frame.LangWidth, Frame.HeadButton);
             _lang.Font = Theme.UiFont(9, FontStyle.Bold);
             _lang.TabStop = false;
             _lang.Click += OnLangClick;
@@ -151,16 +190,16 @@ namespace CS2PracticeHost
             Controls.Add(_lang);
 
             _help.Text = "?";
-            _help.Location = new Point(892, 12);
-            _help.Size = new Size(32, 32);
+            _help.Location = new Point(Frame.HelpLeft, Frame.HeadTop);
+            _help.Size = new Size(Frame.HeadButton, Frame.HeadButton);
             _help.Font = Theme.UiFont(11, FontStyle.Bold);
             _help.TabStop = false;
             _help.Click += OnHelpClick;
             Theme.FlatPlain(_help);
             Controls.Add(_help);
 
-            _settingsButton.Location = new Point(928, 12);
-            _settingsButton.Size = new Size(32, 32);
+            _settingsButton.Location = new Point(Frame.SettingsLeft, Frame.HeadTop);
+            _settingsButton.Size = new Size(Frame.HeadButton, Frame.HeadButton);
             _settingsButton.TabStop = false;
             _settingsButton.Click += (s, e) => ShowSettingsMenu();
             _settingsButton.Paint += (s, e) => DrawGear(e.Graphics, _settingsButton.ClientRectangle);
@@ -170,22 +209,22 @@ namespace CS2PracticeHost
             Controls.Add(_mode);
             Controls.Add(_map);
 
-            _tabs.Location = new Point(20, 57);
-            _tabs.Size = new Size(940, 42);
+            _tabs.Location = new Point(Frame.Edge, Frame.TabsTop);
+            _tabs.Size = new Size(Frame.Inner, Frame.TabsHeight);
             _tabs.BackColor = Color.Transparent;
             Controls.Add(_tabs);
 
             BuildTileArea();
 
-            int x = 128;
+            int x = Frame.TileLeft;
             AddRow(_bots, ref x);
             AddRow(_level, ref x);
             AddRow(_team, ref x);
 
-            _status.Location = new Point(20, 556);
+            _status.Location = new Point(Frame.Edge, Frame.StatusTop);
             // 안내가 일곱 줄이라 120에서는 마지막 줄 「방장이 메뉴로 나가면 서버가 닫혀요」가 잘려 있었다(2026-11-30 디렉터 「칸 키워서」).
             // 모드·창작마당 안내가 붙으면 더 길어진다 — 확인기가 모드마다 들어가는지 잰다
-            _status.Size = new Size(940, 160);
+            _status.Size = new Size(Frame.Inner, Frame.StatusHeight);
             _status.BackColor = Theme.Note;
             _status.ForeColor = Theme.Text;
             _status.Padding = new Padding(12, 8, 12, 8);
@@ -193,8 +232,8 @@ namespace CS2PracticeHost
             Controls.Add(_status);
             Theme.Round(_status, 8);
 
-            _launch.Location = new Point(20, 730);
-            _launch.Size = new Size(440, 56);
+            _launch.Location = new Point(Frame.Edge, Frame.ButtonTop);
+            _launch.Size = new Size(Frame.LaunchWidth, Frame.ButtonHeight);
             _launch.Font = Theme.UiFont(12, FontStyle.Bold);
             _launch.Click += OnLaunchClick;
             Theme.FlatGold(_launch);
@@ -202,16 +241,16 @@ namespace CS2PracticeHost
             Controls.Add(_launch);
             Theme.Round(_launch, 8);
 
-            _copyLink.Location = new Point(470, 730);
-            _copyLink.Size = new Size(280, 56);
+            _copyLink.Location = new Point(_launch.Right + Frame.ButtonGap, Frame.ButtonTop);
+            _copyLink.Size = new Size(Frame.CopyLinkWidth, Frame.ButtonHeight);
             _copyLink.Font = Theme.UiFont(10, FontStyle.Bold);
             _copyLink.Click += OnCopyLinkClick;
             Theme.Flat(_copyLink, Theme.LinkFill, Theme.Blue, Theme.Text);
             Controls.Add(_copyLink);
             Theme.Round(_copyLink, 8);
 
-            _copyAddress.Location = new Point(760, 730);
-            _copyAddress.Size = new Size(200, 56);
+            _copyAddress.Location = new Point(_copyLink.Right + Frame.ButtonGap, Frame.ButtonTop);
+            _copyAddress.Size = new Size(Frame.WindowWidth - Frame.Edge - _copyAddress.Left, Frame.ButtonHeight);
             _copyAddress.Click += OnCopyAddressClick;
             Theme.FlatPlain(_copyAddress, Theme.SubText);
             Controls.Add(_copyAddress);
@@ -264,19 +303,18 @@ namespace CS2PracticeHost
         /// </summary>
         private void LayoutOnResize()
         {
-            const int Edge = 20, Gap = 10;
-            int row = ClientSize.Width - 2 * Edge - 2 * Gap;   // 980에서 920
-            _launch.Width = row * 440 / 920;
-            _copyLink.Width = row * 280 / 920;
+            const int Gap = Frame.ButtonGap, BaseRow = Frame.Inner - 2 * Gap;   // 980에서 920
+            int row = ClientSize.Width - 2 * Frame.Edge - 2 * Gap;
+            _launch.Width = row * Frame.LaunchWidth / BaseRow;
+            _copyLink.Width = row * Frame.CopyLinkWidth / BaseRow;
             _copyLink.Left = _launch.Right + Gap;
             _copyAddress.Left = _copyLink.Right + Gap;
-            _copyAddress.Width = ClientSize.Width - Edge - _copyAddress.Left;
+            _copyAddress.Width = ClientSize.Width - Frame.Edge - _copyAddress.Left;
 
-            const int ComboGap = 12;
-            int comboWidth = (_tileHost.Width - (RowBoxes.Length - 1) * ComboGap) / RowBoxes.Length;
+            int comboWidth = (_tileHost.Width - (RowBoxes.Length - 1) * Frame.RowGap) / RowBoxes.Length;
             for (int i = 0; i < RowBoxes.Length; i++)
             {
-                int left = _tileHost.Left + i * (comboWidth + ComboGap);
+                int left = _tileHost.Left + i * (comboWidth + Frame.RowGap);
                 RowBoxes[i].SetBounds(left, RowBoxes[i].Top, comboWidth, RowBoxes[i].Height);
                 if (i < _rowLabels.Count) _rowLabels[i].Left = left;
             }
@@ -427,14 +465,14 @@ namespace CS2PracticeHost
         /// </summary>
         private void BuildTileArea()
         {
-            int y = 112;
+            int y = Frame.BodyTop;
             foreach (RadioButton kind in new[] { _kindBuiltIn, _kindWorkshop })
             {
                 kind.Appearance = Appearance.Button;
                 kind.AutoCheck = false;
                 kind.TextAlign = ContentAlignment.MiddleCenter;
-                kind.Location = new Point(20, y);
-                kind.Size = new Size(96, 64);
+                kind.Location = new Point(Frame.Edge, y);
+                kind.Size = new Size(Frame.SideWidth, 64);
                 kind.TabStop = false;
                 Theme.FlatPlain(kind, Theme.SubText);
                 Controls.Add(kind);
@@ -453,9 +491,9 @@ namespace CS2PracticeHost
                 caption.Font = Theme.UiFont(8.5f);
                 Controls.Add(caption);
             }
-            _searchLabel.Location = new Point(20, y + 4);
-            _search.Location = new Point(20, y + 22);
-            _search.Size = new Size(96, 26);
+            _searchLabel.Location = new Point(Frame.Edge, y + 4);
+            _search.Location = new Point(Frame.Edge, y + 22);
+            _search.Size = new Size(Frame.SideWidth, 26);
             _search.BackColor = Theme.Panel;
             _search.ForeColor = Theme.Text;
             _search.BorderStyle = BorderStyle.FixedSingle;
@@ -465,13 +503,13 @@ namespace CS2PracticeHost
             _search.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { _search.Clear(); e.SuppressKeyPress = true; } };
             Controls.Add(_search);
 
-            _kindFilterLabel.Location = new Point(20, y + 60);
+            _kindFilterLabel.Location = new Point(Frame.Edge, y + 60);
             _kindFilter.DropDownStyle = ComboBoxStyle.DropDownList;
             _kindFilter.FlatStyle = FlatStyle.Flat;
             _kindFilter.BackColor = Theme.Panel;
             _kindFilter.ForeColor = Theme.Text;
-            _kindFilter.Location = new Point(20, y + 78);
-            _kindFilter.Width = 96;
+            _kindFilter.Location = new Point(Frame.Edge, y + 78);
+            _kindFilter.Width = Frame.SideWidth;
             _kindFilter.DropDownWidth = 120;
             _kindFilter.ItemHeight = 24;
             _kindFilter.DrawMode = DrawMode.OwnerDrawFixed;
@@ -481,8 +519,8 @@ namespace CS2PracticeHost
 
             // 윈도우 기본 스크롤바는 어두운 화면에서 흰 막대로 튀었다(디렉터 지적). 타일 칸을 그 막대 폭만큼
             // 넓혀 바깥 틀에 가려지게 하고, 대신 얇은 막대(_thumb)를 직접 그린다
-            _tileHost.Location = new Point(128, 112);
-            _tileHost.Size = new Size(832, 380);
+            _tileHost.Location = new Point(Frame.TileLeft, Frame.BodyTop);
+            _tileHost.Size = new Size(Frame.TileWidth, Frame.TileHeight);
             _tileHost.BackColor = Theme.Well;
             Controls.Add(_tileHost);
             Theme.Round(_tileHost, 8);
@@ -575,10 +613,9 @@ namespace CS2PracticeHost
         /// <summary>봇 칸 셋은 타일 칸 아래 한 줄에 같은 폭으로. 이름은 칸 위에 작게.</summary>
         private void AddRow(ComboBox box, ref int x)
         {
-            const int width = 269;
             var text = new Label
             {
-                Location = new Point(x, 504), AutoSize = true,
+                Location = new Point(x, Frame.RowLabelTop), AutoSize = true,
                 ForeColor = Theme.SubText, BackColor = Color.Transparent, Font = Theme.UiFont(8.5f),
             };
             Controls.Add(text);
@@ -588,15 +625,15 @@ namespace CS2PracticeHost
             box.FlatStyle = FlatStyle.Flat;
             box.BackColor = Theme.Panel;
             box.ForeColor = Theme.Text;
-            box.Location = new Point(x, 522);
-            box.Width = width;
+            box.Location = new Point(x, Frame.RowBoxTop);
+            box.Width = Frame.ComboWidth;
             box.MaxDropDownItems = 16;
             box.ItemHeight = 24;
             // 윈도우 테마가 닫힌 콤보를 흰색으로 덮어서 직접 그린다 — 어두운 칸에 흰 상자만 떠 보였다
             box.DrawMode = DrawMode.OwnerDrawFixed;
             box.DrawItem += DrawComboItem;
             Controls.Add(box);
-            x += width + 12;
+            x += Frame.ComboWidth + Frame.RowGap;
         }
 
         private static void DrawComboItem(object sender, DrawItemEventArgs e)
@@ -622,8 +659,8 @@ namespace CS2PracticeHost
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var line = new Pen(Theme.Line))
             {
-                g.DrawLine(line, 0, 56, ClientSize.Width, 56);
-                g.DrawLine(line, 0, 100, ClientSize.Width, 100);
+                g.DrawLine(line, 0, Frame.HeadLine, ClientSize.Width, Frame.HeadLine);
+                g.DrawLine(line, 0, Frame.TabsLine, ClientSize.Width, Frame.TabsLine);
             }
 
             // 아이콘과 같은 조준경 — 금 테두리, 파랑 가운데
