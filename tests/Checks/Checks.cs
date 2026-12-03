@@ -261,11 +261,18 @@ namespace CS2PracticeHost
                 });
             }
 
+            // 앱은 이 파일을 Gate 안에서만 읽고 쓴다. 창을 연 확인 뒤에는 앱이 뒤에서(창작마당 정보 받기) 아직 읽는 중일 수 있어,
+            // 밖에서 그냥 덮어쓰면 「다른 프로세스에서 사용 중」으로 가끔 멈췄다(2026-12-02, RescanOnlyWhenMapsChange 끝).
+            // 같은 Gate를 잡고 쓴다.
+            object gate = typeof(WorkshopInfo).GetField("Gate", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
             string path = Path.Combine(AppFolder.Dir, "workshop.json");
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            using (var stream = File.Create(path))
-                new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(WorkshopCache))
-                    .WriteObject(stream, new WorkshopCache { Items = items.ToArray() });
+            lock (gate)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                using (var stream = File.Create(path))
+                    new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(WorkshopCache))
+                        .WriteObject(stream, new WorkshopCache { Items = items.ToArray() });
+            }
 
             WorkshopInfo.Forget();   // 다음 읽기가 방금 쓴 파일을 보게 한다
         }
