@@ -221,6 +221,8 @@ namespace CS2PracticeHost
         /// </summary>
         private void LayoutOnResize()
         {
+            if (Native.HasNoRoom(this)) return;   // 0×0에 맞추면 되살릴 때 다시 펼쳐지는 게 보인다
+
             const int Gap = Frame.ButtonGap, BaseRow = Frame.Inner - 2 * Gap;   // 980에서 920
             int row = ClientSize.Width - 2 * Frame.Edge - 2 * Gap;
             _launch.Width = row * Frame.LaunchWidth / BaseRow;
@@ -280,9 +282,15 @@ namespace CS2PracticeHost
         /// </summary>
         protected override void WndProc(ref Message m)
         {
-            const int WM_SYSCOMMAND = 0x0112, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120;
+            const int WM_SYSCOMMAND = 0x0112, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120,
+                      WM_WINDOWPOSCHANGED = 0x0047, WM_SIZE = 0x0005, WM_MOVE = 0x0003;
+            if ((m.Msg == WM_WINDOWPOSCHANGED || m.Msg == WM_SIZE || m.Msg == WM_MOVE) && IsHandleCreated)
+            {
+                SkipBoundsWhileMinimized(ref m);
+                return;
+            }
             int command = m.Msg == WM_SYSCOMMAND ? (int)((long)m.WParam & 0xFFF0) : 0;
-            if ((command != SC_MAXIMIZE && command != SC_RESTORE) || !IsHandleCreated || WindowState == FormWindowState.Minimized)
+            if ((command != SC_MAXIMIZE && command != SC_RESTORE) || !IsHandleCreated || Native.IsMinimized(this))
             {
                 base.WndProc(ref m);
                 return;
@@ -295,6 +303,18 @@ namespace CS2PracticeHost
                 Native.SetRedraw(this, true);
                 Native.RedrawAll(this);
             }
+        }
+
+        /// <summary>
+        /// 최소화하면 창 안쪽이 0×0으로 바뀌어 칸들이 0에 맞춰 찌그러지고(▶ 폭 0, 타일 칸 0), 되살릴 때 다시 펼쳐지는 게
+        /// 보였다(2026-12-03 디렉터 「깨졌다 다시 모임」). 내려가 있는 동안의 자리·크기 소식(창 위치 바뀜·크기·이동 셋)은 창 틀(DefWndProc)만 알게 하고
+        /// WinForms에는 넘기지 않는다 — WinForms는 최소화 전 크기를 그대로 들고 있어, 같은 크기로 되살아나면 맞출 것이 없다.
+        /// 되살릴 때도 창이 0×0을 한 번 거쳐 가서 그 순간도 넘기지 않는다. 배치를 멈춰 두는(SuspendLayout) 방법은 되살릴 때 앱이 멈춰서 버렸다.
+        /// </summary>
+        private void SkipBoundsWhileMinimized(ref Message m)
+        {
+            if (Native.HasNoRoom(this)) DefWndProc(ref m);
+            else base.WndProc(ref m);
         }
 
         /// <summary>

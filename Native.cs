@@ -21,6 +21,32 @@ namespace CS2PracticeHost
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
         [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr hWnd, out Rect rect);
+
+        /// <summary>창이 지금 작업 표시줄로 내려가 있나. Form.WindowState는 바뀌는 도중에 옛 값을 줄 때가 있어 창에 직접 묻는다.</summary>
+        public static bool IsMinimized(Control control)
+        {
+            return control.IsHandleCreated && IsIconic(control.Handle);
+        }
+
+        /// <summary>
+        /// 최소화돼 있거나, 되살아나는 도중이라 창 안쪽이 아직 0×0인가. 되살릴 때 윈도우는 창을 0×0으로 한 번 놓았다가
+        /// 제 크기로 편다(그 사이엔 IsIconic도 이미 false다). WinForms의 ClientSize는 들고 있는 값이라 창에 직접 묻는다.
+        /// </summary>
+        public static bool HasNoRoom(Control control)
+        {
+            if (!control.IsHandleCreated) return false;
+            if (IsIconic(control.Handle)) return true;
+            return GetClientRect(control.Handle, out Rect r) && (r.Right - r.Left <= 0 || r.Bottom - r.Top <= 0);
+        }
+
+        [DllImport("user32.dll")]
         private static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr region, uint flags);
 
         /// <summary>그리기를 잠깐 멈추거나 다시 켠다. 다시 켠 뒤에는 직접 다시 그려야 한다.</summary>
