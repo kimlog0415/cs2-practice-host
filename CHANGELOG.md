@@ -1,5 +1,15 @@
 # 변경 내역 / Changelog
 
+## 1.4.10 (2026-12-03)
+
+- 창을 최소화했다가 되살릴 때 화면이 깨졌다 다시 모이지 않습니다.
+
+---
+
+- Restoring the window after minimizing no longer shows the layout breaking apart and snapping back.
+
+---
+
 ## 1.4.9 (2026-12-02)
 
 - 그림 크게 보기 창 아래에 그 맵의 그림들이 작은 그림으로 줄지어 보입니다. 눌러서 바로 그 그림으로 넘어갑니다.
