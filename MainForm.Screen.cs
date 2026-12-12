@@ -486,34 +486,29 @@ namespace CS2PracticeHost
             _search.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { _search.Clear(); e.SuppressKeyPress = true; } };
             Controls.Add(_search);
 
-            _kindFilterLabel.Location = new Point(Frame.Edge, y + 60);
-            _kindFilter.DropDownStyle = ComboBoxStyle.DropDownList;
-            _kindFilter.FlatStyle = FlatStyle.Flat;
-            _kindFilter.BackColor = Theme.Panel;
-            _kindFilter.ForeColor = Theme.Text;
-            _kindFilter.Location = new Point(Frame.Edge, y + 78);
-            _kindFilter.Width = Frame.SideWidth;
-            _kindFilter.DropDownWidth = 120;
-            _kindFilter.ItemHeight = 24;
-            _kindFilter.DrawMode = DrawMode.OwnerDrawFixed;
-            _kindFilter.DrawItem += DrawComboItem;
+            AddSideCombo(_kindFilterLabel, _kindFilter, y + 60);
             _kindFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
-            Controls.Add(_kindFilter);
 
             // 정렬 — 종류 아래. 창작마당 칸에서만 보인다(SyncKindTabs)
-            _sortLabel.Location = new Point(Frame.Edge, y + 116);
-            _sort.DropDownStyle = ComboBoxStyle.DropDownList;
-            _sort.FlatStyle = FlatStyle.Flat;
-            _sort.BackColor = Theme.Panel;
-            _sort.ForeColor = Theme.Text;
-            _sort.Location = new Point(Frame.Edge, y + 134);
-            _sort.Width = Frame.SideWidth;
-            _sort.DropDownWidth = 120;
-            _sort.ItemHeight = 24;
-            _sort.DrawMode = DrawMode.OwnerDrawFixed;
-            _sort.DrawItem += DrawComboItem;
+            AddSideCombo(_sortLabel, _sort, y + 116);
             _sort.SelectedIndexChanged += (s, e) => OnSortPicked();
-            Controls.Add(_sort);
+        }
+
+        /// <summary>왼쪽 탭 아래 이름표 + 콤보 한 벌(종류·정렬). 이름표는 top에, 콤보는 그 18 아래.</summary>
+        private void AddSideCombo(Label caption, ComboBox box, int top)
+        {
+            caption.Location = new Point(Frame.Edge, top);
+            box.DropDownStyle = ComboBoxStyle.DropDownList;
+            box.FlatStyle = FlatStyle.Flat;
+            box.BackColor = Theme.Panel;
+            box.ForeColor = Theme.Text;
+            box.Location = new Point(Frame.Edge, top + 18);
+            box.Width = Frame.SideWidth;
+            box.DropDownWidth = 120;
+            box.ItemHeight = 24;
+            box.DrawMode = DrawMode.OwnerDrawFixed;
+            box.DrawItem += DrawComboItem;
+            Controls.Add(box);
         }
 
         /// <summary>정렬을 바꾸면 저장하고 다시 채운다. 고른 맵·보던 칸은 그대로, 칸은 맨 위부터 — 새 순서의 앞이 보이게.</summary>
