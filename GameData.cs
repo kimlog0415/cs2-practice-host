@@ -20,6 +20,12 @@ namespace CS2PracticeHost
         /// <summary>구독 하나에 맵이 여럿 든 경우. 제목만 보이면 어느 맵인지 모르므로 맵 이름을 덧붙인다.</summary>
         public bool OneOfSeveral;
 
+        /// <summary>
+        /// 창작마당 맵을 이 PC에 받은 때 — 구독 폴더가 생긴 시각(UTC). 「최신순」 정렬에 쓴다.
+        /// Steam이 폴더째 다시 받으면(게임 파일 검사·재설치) 그때로 바뀐다. 제작자 업데이트로는 안 바뀐다.
+        /// </summary>
+        public DateTime Received;
+
         public GameMap(string id, string ko, string en) { Id = id; Ko = ko; En = en; }
 
         public bool IsWorkshop { get { return WorkshopId != null; } }

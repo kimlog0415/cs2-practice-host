@@ -36,7 +36,13 @@ namespace CS2PracticeHost
                         long ignored;
                         if (!long.TryParse(id, out ignored)) continue;
                         present.Add(id);
-                        found.AddRange(MapsIn(dir, id));
+                        // 받은 때는 기억해 둔 결과와 따로 매번 읽는다 — 폴더째 다시 받으면 목차가 같아도 시각은 바뀐다
+                        DateTime received = Directory.GetCreationTimeUtc(dir);
+                        foreach (GameMap map in MapsIn(dir, id))
+                        {
+                            map.Received = received;
+                            found.Add(map);
+                        }
                     }
                 }
                 catch (IOException) { return new GameMap[0]; }

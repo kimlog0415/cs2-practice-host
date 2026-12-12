@@ -385,7 +385,7 @@ namespace CS2PracticeHost
             _status.Font = Theme.UiFont(9.5f);
             _launch.Font = Theme.UiFont(12, FontStyle.Bold);
             _copyLink.Font = Theme.UiFont(10, FontStyle.Bold);
-            foreach (Label caption in _rowLabels.Concat(new[] { _searchLabel, _kindFilterLabel }))
+            foreach (Label caption in _rowLabels.Concat(new[] { _searchLabel, _kindFilterLabel, _sortLabel }))
                 caption.Font = Theme.UiFont(8.5f);
             SetUpdateFonts();
         }
@@ -466,7 +466,7 @@ namespace CS2PracticeHost
             _kindWorkshop.Click += (s, e) => ShowKind(true);
 
             // 왼쪽 탭 아래 빈자리에 찾기·종류를 둔다. 타일 칸 위에 두면 타일 한 줄이 줄어든다
-            foreach (Label caption in new[] { _searchLabel, _kindFilterLabel })
+            foreach (Label caption in new[] { _searchLabel, _kindFilterLabel, _sortLabel })
             {
                 caption.AutoSize = true;
                 caption.ForeColor = Theme.SubText;
@@ -499,6 +499,43 @@ namespace CS2PracticeHost
             _kindFilter.DrawItem += DrawComboItem;
             _kindFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
             Controls.Add(_kindFilter);
+
+            // 정렬 — 종류 아래. 창작마당 칸에서만 보인다(SyncKindTabs)
+            _sortLabel.Location = new Point(Frame.Edge, y + 116);
+            _sort.DropDownStyle = ComboBoxStyle.DropDownList;
+            _sort.FlatStyle = FlatStyle.Flat;
+            _sort.BackColor = Theme.Panel;
+            _sort.ForeColor = Theme.Text;
+            _sort.Location = new Point(Frame.Edge, y + 134);
+            _sort.Width = Frame.SideWidth;
+            _sort.DropDownWidth = 120;
+            _sort.ItemHeight = 24;
+            _sort.DrawMode = DrawMode.OwnerDrawFixed;
+            _sort.DrawItem += DrawComboItem;
+            _sort.SelectedIndexChanged += (s, e) => OnSortPicked();
+            Controls.Add(_sort);
+        }
+
+        /// <summary>정렬을 바꾸면 저장하고 다시 채운다. 고른 맵·보던 칸은 그대로, 칸은 맨 위부터 — 새 순서의 앞이 보이게.</summary>
+        private void OnSortPicked()
+        {
+            if (_filling || _loading || _sort.SelectedIndex < 0) return;
+            _settings.WorkshopSort = SortValues[_sort.SelectedIndex];
+            _settings.Save();
+            RefillKeepingView();
+            _tileArea.AutoScrollPosition = new Point(0, 0);
+            UpdateThumb();
+        }
+
+        /// <summary>창작마당 맵을 고른 정렬대로. 같은 때 받은 것(구독 하나에 맵 여럿)은 이름순.</summary>
+        private IEnumerable<GameMap> SortWorkshop(IEnumerable<GameMap> maps)
+        {
+            switch (_settings.WorkshopSort)
+            {
+                case "newest": return maps.OrderByDescending(m => m.Received).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase);
+                case "oldest": return maps.OrderBy(m => m.Received).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase);
+                default: return maps;   // 이름순 — WorkshopMaps가 이미 이름순으로 준다
+            }
         }
 
         private const int WM_MOUSEWHEEL = 0x020A;
@@ -657,6 +694,12 @@ namespace CS2PracticeHost
             _kindFilter.Items.Clear();
             _kindFilter.Items.AddRange(new object[] { Strings.FilterAll, Strings.FilterBomb1, Strings.FilterBomb2, Strings.MarkHostage, Strings.FilterOther, Strings.FilterUnset });
             _kindFilter.SelectedIndex = keep;
+
+            _sortLabel.Text = Strings.SortLabel;
+            _tips.SetToolTip(_sort, Strings.SortTip);
+            _sort.Items.Clear();
+            _sort.Items.AddRange(new object[] { Strings.SortName, Strings.SortNewest, Strings.SortOldest });
+            _sort.SelectedIndex = Math.Max(0, Array.IndexOf(SortValues, _settings.WorkshopSort));
             _filling = false;
 
             _lang.Text = Strings.LangToggle;
@@ -726,7 +769,7 @@ namespace CS2PracticeHost
             HashSet<string> have = BuiltInMaps.InstalledSet();
             return BuiltInMaps.For(SelectedMode)
                 .Where(m => have.Contains(m.Id))
-                .Concat(WorkshopMaps.For(SelectedMode))
+                .Concat(SortWorkshop(WorkshopMaps.For(SelectedMode)))
                 .OrderBy(m => _settings.IsFavorite(m.Id) ? 0 : 1)
                 .ToArray();
         }

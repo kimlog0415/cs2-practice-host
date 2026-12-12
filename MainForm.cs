@@ -40,6 +40,11 @@ namespace CS2PracticeHost
         private const string KindUnset = "unset";
         private static readonly string[] KindFilterValues = { null, MapKind.Bomb1, MapKind.Bomb2, MapKind.Hostage, MapKind.Other, KindUnset };
 
+        // 창작마당 칸 정렬 — 창작마당 칸에서만 보인다. 기본 맵은 사이트 목록 순서 그대로다
+        private readonly Label _sortLabel = new Label();
+        private readonly ComboBox _sort = new Theme.DarkCombo();
+        private static readonly string[] SortValues = { "name", "newest", "oldest" };
+
         /// <summary>지금 타일 칸에 보이는 쪽. 기본 맵과 창작마당을 왼쪽 탭으로 갈라 하나씩 보여 준다.</summary>
         private bool _showWorkshop;
 

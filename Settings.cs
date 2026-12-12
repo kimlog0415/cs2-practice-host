@@ -36,6 +36,12 @@ namespace CS2PracticeHost
         /// </summary>
         [DataMember(Name = "mapNotes")] public string[] MapNotes { get; set; }
 
+        /// <summary>
+        /// 창작마당 칸 정렬 — "name"(이름순) | "newest"(최신순, 받은 때) | "oldest"(오래된순). 비어 있으면 이름순.
+        /// 받은 순서로 보고 싶다고 해서 넣었다(2026-12-12 디렉터). 찾기·종류와 달리 저장한다 — 한 번 고르면 계속 그렇게 본다.
+        /// </summary>
+        [DataMember(Name = "workshopSort")] public string WorkshopSort { get; set; }
+
         public const int NoteMaxLength = 60;
 
         public bool IsFavorite(string mapId)

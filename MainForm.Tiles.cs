@@ -186,6 +186,7 @@ namespace CS2PracticeHost
             _kindBuiltIn.Text = Strings.KindBuiltIn + "\n" + (_maps.Length - workshop);
             _kindWorkshop.Text = Strings.KindWorkshop + "\n" + workshop;
             _kindWorkshop.Enabled = workshop > 0;
+            _sortLabel.Visible = _sort.Visible = _showWorkshop;   // 기본 맵은 사이트 목록 순서라 정렬이 없다
 
             foreach (RadioButton kind in new[] { _kindBuiltIn, _kindWorkshop })
             {

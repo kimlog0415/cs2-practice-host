@@ -31,6 +31,7 @@ namespace CS2PracticeHost
             MapNotes();
             MarksMoveBetweenPcs();
             MapFilter();
+            WorkshopSort();
             RescanOnlyWhenMapsChange();
             StatusTextFits();
             SettingsButtonHoldsMarks();
@@ -522,6 +523,74 @@ namespace CS2PracticeHost
         }
 
         /// <summary>찾기(이름·메모)와 종류 거르기(2026-11-28 디렉터). 창작마당 칸의 aim_botz·de_big_wingman으로 본다.</summary>
+        /// <summary>
+        /// 창작마당 칸 정렬 — 이름순·최신순·오래된순(2026-12-12 디렉터). 받은 때는 구독 폴더가 생긴 시각이다.
+        /// 이름순으로는 Aim Botz가 앞인데 늦게 받은 Zulu를 최신순에서 앞으로 오게 시각을 뒤집어 둔다.
+        /// </summary>
+        private static void WorkshopSort()
+        {
+            Report.Head("창작마당 정렬 — 이름순·최신순·오래된순, 별은 늘 앞");
+
+            Fake.WorkshopMaps("777=de_zulu");
+            Fake.WorkshopInfoCache("3070596071|Aim Botz|Classic", "555|Big Wingman Map|Wingman", "777|Zulu|Classic");
+            string root = Cs2Paths.WorkshopDir;
+            Directory.SetCreationTimeUtc(Path.Combine(root, "3070596071"), new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc));
+            Directory.SetCreationTimeUtc(Path.Combine(root, "777"), new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+
+            try
+            {
+                using (MainForm form = Open("casual", "de_dust2"))
+                {
+                    ComboBox sort = Peek.Field<ComboBox>(form, "_sort");
+                    Report.Is("기본 맵 칸에선 정렬이 안 보이나", SetVisible(sort), false);
+
+                    ShowWorkshop(form);
+                    Func<string> shown = () => string.Join(",", Tiles(form).Select(t => t.Map.WorkshopMapName));
+                    Report.Is("창작마당 칸에선 보이나", SetVisible(sort), true);
+                    Report.Is("처음은 이름순", shown(), "aim_botz,de_zulu");
+
+                    sort.SelectedIndex = 1;
+                    Report.Is("최신순", shown(), "de_zulu,aim_botz");
+                    Report.Is("칸은 창작마당 그대로", Tiles(form).All(t => t.Map.IsWorkshop), true);
+                    Report.Is("고른 맵은 그대로", Peek.Combo(form, "_map"), "더스트2");
+                    Report.Is("설정에 남았나", Settings.Load().WorkshopSort, "newest");
+
+                    sort.SelectedIndex = 2;
+                    Report.Is("오래된순", shown(), "aim_botz,de_zulu");
+
+                    Call(form, "ToggleFavorite", "workshop/777/de_zulu");
+                    Report.Is("오래된순에서도 별 찍은 맵이 앞", shown(), "de_zulu,aim_botz");
+                    Call(form, "ToggleFavorite", "workshop/777/de_zulu");
+
+                    sort.SelectedIndex = 0;
+                    Report.Is("이름순으로 돌아오나", shown(), "aim_botz,de_zulu");
+                }
+
+                // 저장한 정렬로 다시 여나 — Open은 설정을 새로 쓰므로 정렬만 얹어 연다
+                Settings saved = Settings.Load();
+                saved.WorkshopSort = "newest";
+                saved.Save();
+                using (MainForm form = new MainForm(Settings.Load()))
+                {
+                    ShowWorkshop(form);
+                    Report.Is("다시 열어도 최신순", string.Join(",", Tiles(form).Select(t => t.Map.WorkshopMapName)), "de_zulu,aim_botz");
+                    Report.Is("칸에도 최신순이 골라져 있나", Peek.Field<ComboBox>(form, "_sort").SelectedIndex, 1);
+                }
+            }
+            finally
+            {
+                try { Directory.Delete(Path.Combine(root, "777"), true); } catch (Exception) { }
+                Fake.WorkshopInfoCache("3070596071|Aim Botz|Classic", "555|Big Wingman Map|Wingman");
+            }
+        }
+
+        /// <summary>창을 안 띄운 확인에선 Visible이 늘 false라, 컨트롤 자신에게 켜 둔 값(STATE_VISIBLE)을 읽는다.</summary>
+        private static bool SetVisible(Control control)
+        {
+            MethodInfo state = typeof(Control).GetMethod("GetState", BindingFlags.Instance | BindingFlags.NonPublic);
+            return (bool)state.Invoke(control, new object[] { 0x2 });
+        }
+
         private static void MapFilter()
         {
             Report.Head("맵 찾기 — 이름·메모 검색, 종류 거르기");

@@ -58,6 +58,15 @@ namespace CS2PracticeHost
                     Field<ComboBox>(form, "_kindFilter").SelectedIndex = 0;
                     Application.DoEvents();
 
+                    // 창작마당 칸 — 정렬 칸이 종류 아래에 들어가나, 가장 긴 「오래된순」이 좁은 칸에 들어가나
+                    Field<RadioButton>(form, "_kindWorkshop").PerformClick();
+                    Field<ComboBox>(form, "_sort").SelectedIndex = 2;
+                    Application.DoEvents();
+                    Save(form, Path.Combine(outDir, lang + "-4d-sort.png"));
+                    Field<ComboBox>(form, "_sort").SelectedIndex = 0;
+                    Field<RadioButton>(form, "_kindBuiltIn").PerformClick();
+                    Application.DoEvents();
+
                     // 맵 목록이 바뀌었다는 첫 줄 — 상태 칸이 꽉 차 있어 넘치지 않나
                     Fake.WorkshopMaps("3070596071=aim_botz", "555=de_big_wingman", "4243=de_more");
                     Invoke(form, "RescanMaps", form, EventArgs.Empty);

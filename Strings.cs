@@ -82,6 +82,13 @@ namespace CS2PracticeHost
         public static string FilterKindTip { get { return T("「폭탄 2곳」에는 흐린 폭탄 딱지(de_로 짐작한 맵)도 들어가요. 「종류 없음」은 종류를 직접 안 단 맵만 보여요", "\"Bomb · 2\" also includes maps guessed from de_ (faint bomb mark). \"No type\" shows only maps you have not given a type"); } }
         public static string FilterNoMatch { get { return T("맞는 맵이 없어요", "No maps match"); } }
 
+        // 창작마당 칸 정렬(2026-12-12 디렉터)
+        public static string SortLabel { get { return T("정렬", "Sort"); } }
+        public static string SortName { get { return T("이름순", "Name"); } }
+        public static string SortNewest { get { return T("최신순", "Newest"); } }
+        public static string SortOldest { get { return T("오래된순", "Oldest"); } }
+        public static string SortTip { get { return T("최신순은 이 PC에 받은 때를 따라요. 별 찍은 맵은 늘 맨 앞이에요", "Newest follows when the map was downloaded to this PC. Starred maps always come first"); } }
+
         // 별·종류·메모를 다른 PC로 옮기기(2026-11-28 디렉터)
         public static string MarksExport { get { return T("별·종류·메모 내보내기…", "Export stars, types and notes…"); } }
         public static string MarksImport { get { return T("별·종류·메모 가져오기…", "Import stars, types and notes…"); } }
