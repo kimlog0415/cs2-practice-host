@@ -153,6 +153,89 @@ namespace CS2PracticeHost
             Console.WriteLine("캡처: " + outDir);
         }
 
+        /// <summary>
+        /// 설명서 「맵에 폭탄·인질 표시 달기」 그림(`site/img/app-menu-{언어}.jpg`, 520×290) — 실제 게임 파일과
+        /// 쓰는 사람이 받아 둔 타일 그림으로, 맵 칸 위에 오른쪽 클릭 메뉴가 뜬 모습. 메뉴가 바뀌면 다시 찍는다.
+        /// 창을 화면 밖에 두고 그린 창 그림에 메뉴 그림을 그 자리에 얹는다 — 화면 밖 메뉴는 윈도우가 화면 안으로 옮겨 띄우므로
+        /// 메뉴가 원래 뜰 자리(누른 점)를 직접 계산한다. 실제 앱 폴더는 읽기만 하고 확인기 폴더로 베낀다.
+        /// `Checks.exe guideshots <폴더> <설치 폴더>`
+        /// </summary>
+        public static void Guide(string outDir, string gameRoot)
+        {
+            Directory.CreateDirectory(outDir);
+            if (!Cs2Paths.UseManual(gameRoot)) { Report.Fail("설치 폴더가 아니다: " + gameRoot); return; }
+
+            string real = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CS2PracticeHost");
+            Directory.CreateDirectory(AppFolder.Dir);
+            CopyTree(Path.Combine(real, "thumbs"), Path.Combine(AppFolder.Dir, "thumbs"));
+            if (File.Exists(Path.Combine(real, "workshop.json")))
+                File.Copy(Path.Combine(real, "workshop.json"), Path.Combine(AppFolder.Dir, "workshop.json"), true);
+            WorkshopInfo.Forget();
+
+            foreach (string lang in new[] { "ko", "en" })
+            {
+                Strings.Init(lang);
+                Fake.WriteSettings("{\"mode\":\"casual\",\"map\":\"de_dust2\",\"bots\":0,\"level\":\"1\",\"team\":\"any\"," +
+                                   "\"installDir\":null,\"lang\":\"" + lang + "\"}");
+                using (var form = new MainForm(Settings.Load()))
+                {
+                    form.StartPosition = FormStartPosition.Manual;
+                    form.Location = new Point(-4000, 0);
+                    form.Show();
+                    var area = Field<FlowLayoutPanel>(form, "_tileArea");
+                    WaitFor(() => area.Controls.OfType<MapTile>().Count() >= 8);
+
+                    // 둘째 줄 첫 칸이 아니라 첫 줄 셋째 칸 — 왼쪽에 이웃 타일이 보이고 메뉴가 오른쪽으로 펼쳐질 자리가 있다
+                    MapTile tile = area.Controls.OfType<MapTile>().ElementAt(2);
+                    Invoke(form, "SetMapKind", tile.Map.Id, MapKind.Bomb2);
+                    tile = area.Controls.OfType<MapTile>().First(t => t.Map.Id == tile.Map.Id);
+                    Application.DoEvents();
+
+                    var at = new Point(tile.Width / 2 + 10, tile.Height / 3);
+                    Invoke(form, "ShowKindMenu", tile, at);
+                    Application.DoEvents();
+                    var menu = Field<ContextMenuStrip>(form, "_kindMenu");
+
+                    using (var whole = new Bitmap(form.Width, form.Height))
+                    using (var popup = new Bitmap(menu.Width, menu.Height))
+                    {
+                        form.DrawToBitmap(whole, new Rectangle(0, 0, form.Width, form.Height));
+                        menu.DrawToBitmap(popup, new Rectangle(0, 0, menu.Width, menu.Height));
+                        Point tileAt = Minus(tile.PointToScreen(Point.Empty), form.Location);
+                        Point menuAt = Minus(tile.PointToScreen(at), form.Location);
+                        using (Graphics g = Graphics.FromImage(whole)) g.DrawImage(popup, menuAt);
+                        menu.Close();
+
+                        var crop = new Rectangle(tileAt.X - 165, tileAt.Y - 14, 520, 290);
+                        using (Bitmap cut = whole.Clone(crop, whole.PixelFormat))
+                            SaveJpeg(cut, Path.Combine(outDir, "app-menu-" + lang + ".jpg"));
+                        whole.Save(Path.Combine(outDir, "whole-" + lang + ".png"), ImageFormat.Png);
+                    }
+                    Invoke(form, "SetMapKind", tile.Map.Id, null);
+                }
+            }
+        }
+
+        private static Point Minus(Point a, Point b) { return new Point(a.X - b.X, a.Y - b.Y); }
+
+        private static void CopyTree(string from, string to)
+        {
+            if (!Directory.Exists(from)) return;
+            Directory.CreateDirectory(to);
+            foreach (string file in Directory.GetFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)), true);
+            foreach (string dir in Directory.GetDirectories(from)) CopyTree(dir, Path.Combine(to, Path.GetFileName(dir)));
+        }
+
+        private static void SaveJpeg(Bitmap bmp, string path)
+        {
+            ImageCodecInfo jpeg = ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid);
+            using (var options = new EncoderParameters(1))
+            {
+                options.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 90L);
+                bmp.Save(path, jpeg, options);
+            }
+        }
+
         private static void WaitFor(Func<bool> done)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();

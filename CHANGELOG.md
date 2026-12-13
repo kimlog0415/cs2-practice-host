@@ -1,5 +1,15 @@
 # 변경 내역 / Changelog
 
+## 1.4.11 (2026-12-13)
+
+- 창작마당 칸에서 맵을 이름순·최신순·오래된순으로 골라 볼 수 있습니다. 고른 정렬은 다음에 켜도 남습니다.
+
+---
+
+- On the Workshop side you can now sort maps by Name, Newest or Oldest. Your choice is kept next time.
+
+---
+
 ## 1.4.10 (2026-12-03)
 
 - 창을 최소화했다가 되살릴 때 화면이 깨졌다 다시 모이지 않습니다.

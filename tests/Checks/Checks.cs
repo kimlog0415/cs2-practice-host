@@ -39,6 +39,7 @@ namespace CS2PracticeHost
                 if (mode == "all" || mode == "pictures") PictureChecks.Run();   // 맨 끝 — 가짜 pak01을 깔아 둔다
                 if (mode == "shots") Shots.Run(args.Skip(1).FirstOrDefault());   // all에는 안 든다 — 확인이 아니라 볼 그림
                 if (mode == "viewershots") Shots.Viewer(args[1], args[2]);   // 그림 보기 창 — 실제 게임 파일로
+                if (mode == "guideshots") Shots.Guide(args[1], args[2]);   // 설명서 오른쪽 클릭 메뉴 그림 — 실제 게임 파일로
                 if (mode == "decode") Decode(args[1], args[2], args[3]);   // 게임 그림 하나를 PNG로 — 기준 디코더와 맞춰 보기용
             }
             catch (Exception ex)
