@@ -1,5 +1,17 @@
 # 변경 내역 / Changelog
 
+## 1.4.12 (2026-12-17)
+
+- 창작마당 맵 오른쪽 클릭 메뉴에 「Steam 창작마당 페이지 열기」가 생겼습니다. 그 페이지에서 맵을 지울 수 있습니다.
+- 창작마당 칸을 보다가 한국어·영어를 바꿔도 창작마당 칸에 그대로 머뭅니다.
+
+---
+
+- Workshop maps now have "Open Steam Workshop page" in the right-click menu. You can remove the map from that page.
+- Switching between Korean and English on the Workshop side now keeps you on the Workshop side.
+
+---
+
 ## 1.4.11 (2026-12-13)
 
 - 창작마당 칸에서 맵을 이름순·최신순·오래된순으로 골라 볼 수 있습니다. 고른 정렬은 다음에 켜도 남습니다.
