@@ -728,8 +728,20 @@ namespace CS2PracticeHost
                 Call(form, "ShowKindMenu", dust, new System.Drawing.Point(5, 5));
                 var tileMenu = Peek.Field<ContextMenuStrip>(form, "_kindMenu");
                 bool hasExport = tileMenu.Items.OfType<ToolStripMenuItem>().Any(i => i.Text == Strings.MarksExport);
+                bool dustHasPage = tileMenu.Items.OfType<ToolStripMenuItem>().Any(i => i.Text == Strings.WorkshopPageOpen);
                 tileMenu.Close();
                 Report.Is("타일 메뉴에는 없다", hasExport, false);
+                Report.Is("기본 맵엔 창작마당 페이지 열기가 없다", dustHasPage, false);
+
+                ShowWorkshop(form);
+                MapTile aim = Tiles(form).First(t => t.Map.WorkshopId == "3070596071");
+                Call(form, "ShowKindMenu", aim, new System.Drawing.Point(5, 5));
+                var aimMenu = Peek.Field<ContextMenuStrip>(form, "_kindMenu");
+                string aimItems = string.Join(" / ", aimMenu.Items.OfType<ToolStripMenuItem>().Take(2).Select(i => i.Text));
+                aimMenu.Close();
+                Report.Is("창작마당 맵엔 그림 다음에 페이지 열기", aimItems, Strings.PicturesOpen + " / " + Strings.WorkshopPageOpen);
+                Report.Is("Steam 앱 주소", MainForm.WorkshopPageInSteam("3070596071"), "steam://url/CommunityFilePage/3070596071");
+                Report.Is("웹 주소", MainForm.WorkshopPageOnWeb("3070596071"), "https://steamcommunity.com/sharedfiles/filedetails/?id=3070596071");
             }
         }
 

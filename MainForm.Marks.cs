@@ -96,6 +96,13 @@ namespace CS2PracticeHost
             var pictures = new ToolStripMenuItem(Strings.PicturesOpen) { ForeColor = Theme.Text };
             pictures.Click += (s, e) => ShowPictures(map);
             _kindMenu.Items.Add(pictures);
+            // 창작마당 맵 — 구독 취소(지우기)는 Steam 페이지에서. 앱이 폴더를 지우면 Steam 기록과 어긋난다
+            if (map.IsWorkshop)
+            {
+                var page = new ToolStripMenuItem(Strings.WorkshopPageOpen) { ForeColor = Theme.Text };
+                page.Click += (s, e) => OpenWorkshopPage(map.WorkshopId);
+                _kindMenu.Items.Add(page);
+            }
             _kindMenu.Items.Add(new ToolStripSeparator());
 
             string chosen = _settings.KindOf(tile.Map.Id);
@@ -124,6 +131,23 @@ namespace CS2PracticeHost
             }
 
             _kindMenu.Show(tile, at);
+        }
+
+        /// <summary>Steam 앱 안에서 연다 — 거기는 로그인돼 있어 구독 취소 버튼이 바로 듣는다. Steam이 안 열리면 웹 페이지로.</summary>
+        private void OpenWorkshopPage(string workshopId)
+        {
+            try { using (Process.Start(WorkshopPageInSteam(workshopId))) { } }
+            catch (Exception) { OpenInBrowser(WorkshopPageOnWeb(workshopId)); }
+        }
+
+        internal static string WorkshopPageInSteam(string workshopId)
+        {
+            return "steam://url/CommunityFilePage/" + workshopId;
+        }
+
+        internal static string WorkshopPageOnWeb(string workshopId)
+        {
+            return "https://steamcommunity.com/sharedfiles/filedetails/?id=" + workshopId;
         }
 
         /// <summary>맵 그림 보기 창. 닫을 때까지 이 창은 기다린다 — 보고 나서 고르는 흐름이다.</summary>

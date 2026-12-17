@@ -57,6 +57,9 @@ namespace CS2PracticeHost
 
         // 맵 그림 보기 — 타일 그림 한 장으로는 「지난번 그 맵」을 못 알아봤다(2026-11-30 디렉터)
         public static string PicturesOpen { get { return T("그림 크게 보기", "View pictures"); } }
+
+        // 창작마당 맵 지우기는 Steam 구독 취소로만 한다 — 폴더를 손으로 지우면 Steam 기록이 남아 그 맵 방에 못 들어온다(2026-12-17 디렉터)
+        public static string WorkshopPageOpen { get { return T("Steam 창작마당 페이지 열기", "Open Steam Workshop page"); } }
         public static string PicturesTitle(string map) { return T("그림 — ", "Pictures — ") + map; }
         public static string PicturesLoading { get { return T("불러오는 중…", "Loading…"); } }
         public static string PicturesNone { get { return T("이 맵은 볼 그림이 없어요", "No pictures for this map"); } }
