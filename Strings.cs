@@ -60,6 +60,8 @@ namespace CS2PracticeHost
 
         // 창작마당 맵 지우기는 Steam 구독 취소로만 한다 — 폴더를 손으로 지우면 Steam 기록이 남아 그 맵 방에 못 들어온다(2026-12-17 디렉터)
         public static string WorkshopPageOpen { get { return T("Steam 창작마당 페이지 열기", "Open Steam Workshop page"); } }
+        // 남의 방에 들어가며 받은 맵은 구독이 아니라 페이지에 「구독」만 있다 — 구독했다 바로 취소하면 Steam이 지운다(2026-12-17 app-review 시험)
+        public static string WorkshopPageTip { get { return T("이 맵을 지우려면 열린 페이지에서 「구독」을 누른 뒤 「구독 취소」를 누르세요.\n이미 구독한 맵은 「구독 취소」만 누르면 됩니다.", "To remove this map, click Subscribe on the page, then Unsubscribe.\nIf you already subscribed, just click Unsubscribe."); } }
         public static string PicturesTitle(string map) { return T("그림 — ", "Pictures — ") + map; }
         public static string PicturesLoading { get { return T("불러오는 중…", "Loading…"); } }
         public static string PicturesNone { get { return T("이 맵은 볼 그림이 없어요", "No pictures for this map"); } }

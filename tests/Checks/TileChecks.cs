@@ -738,6 +738,9 @@ namespace CS2PracticeHost
                 Call(form, "ShowKindMenu", aim, new System.Drawing.Point(5, 5));
                 var aimMenu = Peek.Field<ContextMenuStrip>(form, "_kindMenu");
                 string aimItems = string.Join(" / ", aimMenu.Items.OfType<ToolStripMenuItem>().Take(2).Select(i => i.Text));
+                ToolStripMenuItem pageItem = aimMenu.Items.OfType<ToolStripMenuItem>().First(i => i.Text == Strings.WorkshopPageOpen);
+                Report.Is("지우는 법 풍선 도움말", pageItem.ToolTipText, Strings.WorkshopPageTip);
+                Report.Is("메뉴가 풍선 도움말을 띄우나", aimMenu.ShowItemToolTips, true);
                 aimMenu.Close();
                 Report.Is("창작마당 맵엔 그림 다음에 페이지 열기", aimItems, Strings.PicturesOpen + " / " + Strings.WorkshopPageOpen);
                 Report.Is("Steam 앱 주소", MainForm.WorkshopPageInSteam("3070596071"), "steam://url/CommunityFilePage/3070596071");

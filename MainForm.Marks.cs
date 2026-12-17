@@ -96,10 +96,11 @@ namespace CS2PracticeHost
             var pictures = new ToolStripMenuItem(Strings.PicturesOpen) { ForeColor = Theme.Text };
             pictures.Click += (s, e) => ShowPictures(map);
             _kindMenu.Items.Add(pictures);
-            // 창작마당 맵 — 구독 취소(지우기)는 Steam 페이지에서. 앱이 폴더를 지우면 Steam 기록과 어긋난다
+            // 창작마당 맵 — 지우기는 Steam 페이지에서(구독 안 한 맵은 「구독」→「구독 취소」). 앱이 폴더를 지우면 Steam 기록과 어긋난다
             if (map.IsWorkshop)
             {
-                var page = new ToolStripMenuItem(Strings.WorkshopPageOpen) { ForeColor = Theme.Text };
+                var page = new ToolStripMenuItem(Strings.WorkshopPageOpen) { ForeColor = Theme.Text, ToolTipText = Strings.WorkshopPageTip };
+                _kindMenu.ShowItemToolTips = true;
                 page.Click += (s, e) => OpenWorkshopPage(map.WorkshopId);
                 _kindMenu.Items.Add(page);
             }
