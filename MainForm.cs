@@ -136,6 +136,7 @@ namespace CS2PracticeHost
             int bots = _bots.SelectedIndex;
             int level = _level.SelectedIndex;
             int team = _team.SelectedIndex;
+            bool viewing = _showWorkshop;   // FillMaps는 고른 맵 쪽 칸을 연다 — 창작마당에서 찾던 중이면 그 칸에 머문다(12-17 app-review)
 
             bool wasLoading = _loading;
             _loading = true;
@@ -147,6 +148,7 @@ namespace CS2PracticeHost
 
             _mode.SelectedIndex = Math.Max(0, GameData.IndexOfMode(mode));
             FillMaps(mapId);
+            if (viewing != _showWorkshop) ShowKind(viewing);
             if (bots >= 0 && bots < _bots.Items.Count) _bots.SelectedIndex = bots;
             if (level >= 0) _level.SelectedIndex = level;
             if (team >= 0) _team.SelectedIndex = team;

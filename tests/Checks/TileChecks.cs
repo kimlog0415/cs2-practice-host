@@ -564,6 +564,15 @@ namespace CS2PracticeHost
 
                     sort.SelectedIndex = 0;
                     Report.Is("이름순으로 돌아오나", shown(), "aim_botz,de_zulu");
+
+                    // 창작마당에서 찾던 중 언어를 바꿔도 그 칸에 머무나(고른 맵은 기본 맵 더스트2)
+                    Peek.Field<TextBox>(form, "_search").Text = "zulu";
+                    Call(form, "OnLangClick", form, EventArgs.Empty);
+                    Report.Is("영어로 바꿔도 창작마당 칸", Tiles(form).Select(t => t.Map.WorkshopMapName).FirstOrDefault(), "de_zulu");
+                    Report.Is("검색어는 그대로", Peek.Field<TextBox>(form, "_search").Text, "zulu");
+                    Call(form, "OnLangClick", form, EventArgs.Empty);
+                    Report.Is("한국어로 돌아와도 창작마당 칸", Tiles(form).All(t => t.Map.IsWorkshop) && Tiles(form).Any(), true);
+                    Peek.Field<TextBox>(form, "_search").Text = "";
                 }
 
                 // 저장한 정렬로 다시 여나 — Open은 설정을 새로 쓰므로 정렬만 얹어 연다
