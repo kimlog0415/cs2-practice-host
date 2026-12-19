@@ -130,11 +130,11 @@ namespace CS2PracticeHost
                 Report.Is("주소 복사가 오른끝에 붙나", form.ClientSize.Width - copyAddress.Right, 20);
 
                 // 봇 콤보가 그대로면 상태 칸·버튼 줄만 끝까지 가서 줄이 안 맞는다
-                var team = Peek.Field<ComboBox>(form, "_team");
+                var last = Peek.Field<ComboBox>(form, "_cheats");   // 줄 맨 끝 칸 — 12-19부터 치트
                 var bots = Peek.Field<ComboBox>(form, "_bots");
                 Report.Is("봇 콤보 줄이 타일 칸과 같은 왼끝인가", bots.Left, host.Left);
-                Report.Is("봇 콤보 줄이 타일 칸 오른끝까지 가나 (" + team.Right + " / " + host.Right + ")",
-                          Math.Abs(team.Right - host.Right) <= 3, true);
+                Report.Is("봇 콤보 줄이 타일 칸 오른끝까지 가나 (" + last.Right + " / " + host.Right + ")",
+                          Math.Abs(last.Right - host.Right) <= 3, true);
 
                 // 둥근 모서리는 깎은 모양(Region)이 크기에 박힌다. 크기가 바뀌어도 그대로면 커진 타일·타일 칸·▶가
                 // 만들 때 크기로 잘려 이름·별·글자가 사라졌다(2026-10-26 디렉터 화면, 1.4.3 시험판)

@@ -21,20 +21,27 @@ namespace CS2PracticeHost
         public const string KillKey = "F8";
 
         /// <summary>F8이 하는 일. 치트를 켜 둔 채로 두면 방에 온 친구들도 치트를 쓸 수 있어 같은 줄에서 끈다.</summary>
-        public const string KillCommand = "\"sv_cheats 1; kill; sv_cheats 0\"";
+        public const string KillCommand = "\"sv_cheats 1; kill; exec " + CheatsCfg + "\"";
+
+        /// <summary>치트를 「치트」 칸의 값으로 되돌리는 한 줄. F8이 죽인 뒤 이걸 불러, 켜 둔 방에서 F8을 눌러도 치트가 꺼지지 않는다.</summary>
+        public const string CheatsCfg = "cs2host_cheats";
+
+        public static string CheatsLine(bool cheats) { return "sv_cheats " + (cheats ? 1 : 0); }
 
         /// <summary>F9가 쓰던 cfg. 키를 없애면서 안 쓰게 됐고, 남아 있으면 낡은 설정이 된다.</summary>
         private const string RetiredHostCfg = "cs2host_host";
 
         private static readonly UTF8Encoding NoBom = new UTF8Encoding(false);
 
-        public static void WriteMatchCfgs(GameMode mode, GameMap map)
+        public static void WriteMatchCfgs(GameMode mode, GameMap map, bool cheats)
         {
-            // 접속한 친구들을 유지한 채 맵만 바꾼다. 창작마당은 명령이 달라 맵이 들고 있다
+            // 접속한 친구들을 유지한 채 맵만 바꾼다. 창작마당은 명령이 달라 맵이 들고 있다.
+            // 치트도 같이 맞춘다 — 게임 중에 칸을 바꾸면 다음 F10부터 먹는다
             Write(ChangeCfg, new[]
             {
-                "game_type " + mode.Type, "game_mode " + mode.Mode, map.ChangeCommand
+                CheatsLine(cheats), "game_type " + mode.Type, "game_mode " + mode.Mode, map.ChangeCommand
             });
+            Write(CheatsCfg, new[] { CheatsLine(cheats) });
 
             Delete(RetiredHostCfg);
         }

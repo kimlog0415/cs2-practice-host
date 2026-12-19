@@ -55,7 +55,7 @@ namespace CS2PracticeHost
             }
 
             CfgWriter.WriteBindCfg();
-            using (Process.Start(Cs2Paths.SteamExe, LaunchArguments(mode, map))) { }
+            using (Process.Start(Cs2Paths.SteamExe, LaunchArguments(mode, map, _settings.Cheats))) { }
 
             _launchedAt = DateTime.Now;
             _launching = true;
@@ -65,10 +65,11 @@ namespace CS2PracticeHost
         }
 
         /// <summary>-condebug·바인드까지 인자로 붙여 사용자가 Steam 설정을 건드릴 일이 없게 한다.</summary>
-        private static string LaunchArguments(GameMode mode, GameMap map)
+        private static string LaunchArguments(GameMode mode, GameMap map, bool cheats)
         {
             return "-applaunch " + Cs2Paths.AppId + " -condebug" +
                    " +exec " + CfgWriter.BindCfg +
+                   " +" + CfgWriter.CheatsLine(cheats) +
                    " +game_type " + mode.Type +
                    " +game_mode " + mode.Mode +
                    " " + map.LaunchArgument;

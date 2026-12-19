@@ -51,6 +51,9 @@ namespace CS2PracticeHost
         private readonly ComboBox _bots = new Theme.DarkCombo();
         private readonly ComboBox _level = new Theme.DarkCombo();
         private readonly ComboBox _team = new Theme.DarkCombo();
+
+        /// <summary>치트 끔/켬. 봇 칸과 같은 줄에 서지만 모드가 봇을 정해도 잠그지 않는다.</summary>
+        private readonly ComboBox _cheats = new Theme.DarkCombo();
         private readonly Button _lang = new Button();
         private readonly Button _help = new Button();
 
@@ -75,7 +78,7 @@ namespace CS2PracticeHost
         /// <summary>줄 이름은 언어를 바꿀 때 다시 써야 하므로 들고 있는다.</summary>
         private readonly List<Label> _rowLabels = new List<Label>();
         private ComboBox[] _rowBoxes;
-        private ComboBox[] RowBoxes { get { return _rowBoxes ?? (_rowBoxes = new[] { _bots, _level, _team }); } }   // 창 크기를 바꿀 때마다 불린다
+        private ComboBox[] RowBoxes { get { return _rowBoxes ?? (_rowBoxes = new[] { _bots, _level, _team, _cheats }); } }   // 창 크기를 바꿀 때마다 불린다
 
         private GameMap[] _maps = new GameMap[0];
         private bool _loading = true;
@@ -136,6 +139,7 @@ namespace CS2PracticeHost
             int bots = _bots.SelectedIndex;
             int level = _level.SelectedIndex;
             int team = _team.SelectedIndex;
+            int cheats = _cheats.SelectedIndex;
             bool viewing = _showWorkshop;   // FillMaps는 고른 맵 쪽 칸을 연다 — 창작마당에서 찾던 중이면 그 칸에 머문다(12-17 app-review)
 
             bool wasLoading = _loading;
@@ -152,6 +156,7 @@ namespace CS2PracticeHost
             if (bots >= 0 && bots < _bots.Items.Count) _bots.SelectedIndex = bots;
             if (level >= 0) _level.SelectedIndex = level;
             if (team >= 0) _team.SelectedIndex = team;
+            if (cheats >= 0) _cheats.SelectedIndex = cheats;
 
             _loading = wasLoading;
             SaveAll();
@@ -164,15 +169,16 @@ namespace CS2PracticeHost
         {
             // 하나라도 아직 안 정해졌으면 저장하지 않는다 (되살리는 도중에 불릴 수 있다)
             if (_loading) return;
-            foreach (ComboBox box in new[] { _mode, _map, _bots, _level, _team })
+            foreach (ComboBox box in new[] { _mode, _map, _bots, _level, _team, _cheats })
                 if (box.SelectedIndex < 0) return;
 
             GameMode mode = SelectedMode;
             GameMap map = SelectedMap;
+            bool cheats = _cheats.SelectedIndex == 1;
 
             SyncBotBoxes(mode);
 
-            CfgWriter.WriteMatchCfgs(mode, map);
+            CfgWriter.WriteMatchCfgs(mode, map, cheats);
             // 잠긴 칸의 값을 쓰면 안 된다 — 탈환은 gamemode_casual_server.cfg도 읽어서
             // 그 값이 모드 규칙을 덮는다(봇이 1명만 나왔다). 0번(기본)이면 파일을 지운다
             CfgWriter.WriteBotCfgs(
@@ -186,6 +192,7 @@ namespace CS2PracticeHost
             _settings.Bots = _bots.SelectedIndex;
             _settings.Level = GameData.BotLevels[_level.SelectedIndex].Value.ToString();
             _settings.Team = GameData.BotTeams[_team.SelectedIndex].Value;
+            _settings.Cheats = cheats;
             _settings.Save();
 
             if (_launching) return;   // 서버 여는 중에는 진행 상황 문구를 유지한다
@@ -193,6 +200,7 @@ namespace CS2PracticeHost
             string note = mode.BotsConfigurable ? OneSidedBotNote() : Strings.ModeBotsNote(mode.Key);
             if (map.IsWorkshop) note += Strings.WorkshopF10Note;
             if (mode.Key != ModeKey.Wingman && Cs2Watcher.ServerIsInWingman()) note += Strings.WingmanLeaveF10Note;
+            if (cheats) note += Strings.CheatsNote;
             note += Notices.For(mode.Key, map.IsWorkshop);
             _status.Text = _savedText = Strings.Saved(mode.Name, map.Name, note, _savedHead);
         }
@@ -200,7 +208,7 @@ namespace CS2PracticeHost
         /// <summary>탈환·러시는 모드 규칙이 봇을 정해서 설정이 먹지 않는다 — 봇 칸 셋을 잠근다.</summary>
         private void SyncBotBoxes(GameMode mode)
         {
-            foreach (ComboBox box in RowBoxes) box.Enabled = mode.BotsConfigurable;
+            foreach (ComboBox box in new[] { _bots, _level, _team }) box.Enabled = mode.BotsConfigurable;
         }
 
         /// <summary>

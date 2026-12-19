@@ -45,7 +45,7 @@ namespace CS2PracticeHost
 
             // 아래 — 콤보 줄(봇·난이도·팀) · 안내 칸 · 버튼 줄
             public const int RowGap = 12;
-            public const int ComboWidth = (TileWidth - 2 * RowGap) / 3;        // 269
+            public const int ComboWidth = (TileWidth - 3 * RowGap) / 4;        // 199
             public const int RowLabelTop = BodyTop + TileHeight + 12;          // 504
             public const int RowBoxTop = RowLabelTop + 18;                     // 522
             public const int StatusTop = RowBoxTop + 34;                       // 556
@@ -94,6 +94,7 @@ namespace CS2PracticeHost
             AddRow(_bots, ref x);
             AddRow(_level, ref x);
             AddRow(_team, ref x);
+            AddRow(_cheats, ref x);
 
             BuildStatusAndButtons();
 
@@ -199,7 +200,7 @@ namespace CS2PracticeHost
 
             foreach (Label text in _rowLabels)
                 text.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            foreach (ComboBox box in new[] { _mode, _map, _bots, _level, _team })
+            foreach (ComboBox box in new[] { _mode, _map, _bots, _level, _team, _cheats })
                 box.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
 
             _status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -673,7 +674,7 @@ namespace CS2PracticeHost
         /// <summary>고른 값과 무관하게 늘 같은 자리에 있는 문구.</summary>
         private void SetStaticText()
         {
-            string[] rows = { Strings.RowBots, Strings.RowLevel, Strings.RowTeam };
+            string[] rows = { Strings.RowBots, Strings.RowLevel, Strings.RowTeam, Strings.RowCheats };
             for (int i = 0; i < _rowLabels.Count && i < rows.Length; i++)
                 _rowLabels[i].Text = rows[i];
 
@@ -721,7 +722,7 @@ namespace CS2PracticeHost
             _mode.SelectedIndexChanged += OnModeChanged;
             _mode.SelectedIndexChanged += (s, e) => SyncTabs();
             _map.SelectedIndexChanged += (s, e) => SyncTileSelection();
-            foreach (ComboBox box in new[] { _map, _bots, _level, _team })
+            foreach (ComboBox box in new[] { _map, _bots, _level, _team, _cheats })
                 box.SelectedIndexChanged += (s, e) => SaveAll();
 
             // Steam에서 새로 구독하거나 게임을 업데이트하고 돌아오면 창이 다시 앞으로 온다 — 그때 맵을 다시 본다
@@ -784,6 +785,10 @@ namespace CS2PracticeHost
 
             _team.Items.Clear();
             foreach (Choice<string> t in GameData.BotTeams) _team.Items.Add(t.Name);
+
+            _cheats.Items.Clear();
+            _cheats.Items.Add(Strings.CheatsOff);
+            _cheats.Items.Add(Strings.CheatsOn);
         }
 
         private void RestoreSelection()
@@ -800,6 +805,7 @@ namespace CS2PracticeHost
             _level.SelectedIndex = level >= 0 ? level : 1;
 
             _team.SelectedIndex = Math.Max(0, GameData.IndexOfTeam(_settings.Team));
+            _cheats.SelectedIndex = _settings.Cheats ? 1 : 0;
         }
 
         private GameMode SelectedMode { get { return GameData.Modes[_mode.SelectedIndex]; } }

@@ -15,6 +15,12 @@ namespace CS2PracticeHost
         [DataMember(Name = "level")] public string Level { get; set; }
         [DataMember(Name = "team")] public string Team { get; set; }
 
+        /// <summary>
+        /// 치트를 켜고 방을 연다. CS2의 kill이 치트 명령이라, 켜 두면 친구들도 끼었을 때 스스로 빠져나온다
+        /// (2026-12-19 디렉터). 대신 그동안은 방에 온 누구나 치트 명령을 쓸 수 있다.
+        /// </summary>
+        [DataMember(Name = "cheats")] public bool Cheats { get; set; }
+
         /// <summary>자동 탐지가 실패해 사용자가 직접 고른 CS2 설치 폴더.</summary>
         [DataMember(Name = "installDir")] public string InstallDir { get; set; }
 

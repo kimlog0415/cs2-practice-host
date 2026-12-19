@@ -1,5 +1,19 @@
 # 변경 내역 / Changelog
 
+## 1.4.13 (2026-12-19)
+
+- 어딘가 끼었을 때 F8을 누르면 내 캐릭터가 죽고 다시 나옵니다.
+- 봇 칸 옆에 「치트」 칸이 생겼습니다. 켜고 방을 열면 친구도 끼었을 때 스스로 빠져나올 수 있습니다.
+- 창작마당 맵에서 F10으로 기본 맵에 갈 때 고른 모드(탈환·경쟁 등) 대신 캐주얼로 열리던 문제를 고쳤습니다.
+
+---
+
+- Stuck somewhere? Press F8 to kill your character and respawn.
+- A "Cheats" box now sits next to the bot boxes. Open the server with it on and friends can get themselves unstuck too.
+- Fixed F10 from a Workshop map to a built-in map opening Casual instead of the mode you picked (Retakes, Competitive and so on).
+
+---
+
 ## 1.4.12 (2026-12-17)
 
 - 창작마당 맵 오른쪽 클릭 메뉴에 「Steam 창작마당 페이지 열기」가 생겼습니다. 그 페이지에서 맵을 지울 수 있습니다.

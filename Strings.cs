@@ -128,6 +128,19 @@ namespace CS2PracticeHost
         public static string RowBots { get { return T("봇 수", "Bots"); } }
         public static string RowLevel { get { return T("봇 난이도", "Difficulty"); } }
         public static string RowTeam { get { return T("봇 팀", "Bot team"); } }
+        public static string RowCheats { get { return T("치트", "Cheats"); } }
+        public static string CheatsOff { get { return T("끔", "Off"); } }
+        public static string CheatsOn { get { return T("켬 (친구도 F8)", "On (friends get F8 too)"); } }
+
+        /// <summary>치트를 켰을 때 — 친구 쪽 F8은 친구가 한 번 걸어야 한다. 앱이 친구 PC에 키를 걸 수 없다.</summary>
+        public static string CheatsNote
+        {
+            get
+            {
+                return T("\n※ 치트 켬 — 친구는 콘솔(~)에 bind F8 kill 을 한 번 치면 끼었을 때 F8로 빠져나와요",
+                         "\n* Cheats on — friends type bind F8 kill in the console (~) once, then F8 gets them unstuck");
+            }
+        }
 
         // ---------- 고르는 값 ----------
 

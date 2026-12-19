@@ -19,6 +19,56 @@ namespace CS2PracticeHost
             BotsLockedWhereModeDecides();
             SavedByKeyNotName();
             CfgFilesWritten();
+            CheatsOption();
+        }
+
+        /// <summary>
+        /// 「치트」 칸(2026-12-19 디렉터). CS2의 kill은 치트 명령이라 켜야 친구도 스스로 빠져나온다.
+        /// 켤 때 인자·F10·F8이 같은 값을 따라야 한다 — F8이 치트를 0으로 꺼 버리면 켜 둔 방이 꺼진다.
+        /// </summary>
+        private static void CheatsOption()
+        {
+            Report.Head("치트 칸");
+
+            Fake.Install();
+            Strings.Init("ko");
+            Fake.WriteSettings("{\"mode\":\"casual\",\"map\":\"de_dust2\",\"bots\":3," +
+                               "\"level\":\"1\",\"team\":\"any\",\"installDir\":null,\"lang\":\"ko\"}");
+            using (var form = new MainForm(Settings.Load()))
+            {
+                Report.Is("처음엔 끔", Peek.Combo(form, "_cheats"), "끔");
+                Report.Is("줄 이름", Peek.RowLabel(form, 3), "치트");
+                Report.Is("끔이면 F10도 치트 끔", File.ReadAllLines(CfgPath("cs2host_change"))[1], "sv_cheats 0");
+                Report.Is("끔이면 F8 뒤 치트 끔", File.ReadAllLines(CfgPath("cs2host_cheats")).Last(), "sv_cheats 0");
+                Report.Has("끔이면 켤 때 +sv_cheats 0", Launch(form, false), "+sv_cheats 0 ");
+
+                Peek.Pick(form, "_cheats", "켬 (친구도 F8)");
+                Report.Is("켬이면 F10도 치트 켬", File.ReadAllLines(CfgPath("cs2host_change"))[1], "sv_cheats 1");
+                Report.Is("켬이면 F8 뒤에도 켬", File.ReadAllLines(CfgPath("cs2host_cheats")).Last(), "sv_cheats 1");
+                Report.Has("켬이면 켤 때 +sv_cheats 1", Launch(form, true), "+sv_cheats 1 ");
+                Report.Has("켬은 저장된다", Fake.ReadSettings(), "\"cheats\":true");
+                Report.Has("켬이면 친구 안내", Peek.Field<System.Windows.Forms.Label>(form, "_status").Text, "bind F8 kill");
+                Report.Is("F8은 칸 값으로 되돌린다", File.ReadAllLines(CfgPath("cs2host_bind")).Contains("bind F8 \"sv_cheats 1; kill; exec cs2host_cheats\""), true);
+
+                Peek.Pick(form, "_mode", "탈환");
+                Report.Is("탈환에서 봇 칸은 잠겨도", Peek.Enabled(form, "_bots"), false);
+                Report.Is("치트 칸은 안 잠긴다", Peek.Enabled(form, "_cheats"), true);
+                Report.Is("탈환으로 바꿔도 치트 켬", File.ReadAllLines(CfgPath("cs2host_change"))[1], "sv_cheats 1");
+            }
+
+            using (var form = new MainForm(Settings.Load()))
+                Report.Is("다시 켜면 켬 그대로", Peek.Combo(form, "_cheats"), "켬 (친구도 F8)");
+
+            Strings.Init("en");
+            using (var form = new MainForm(Settings.Load()))
+                Report.Is("영어 칸", Peek.Combo(form, "_cheats"), "On (friends get F8 too)");
+            Strings.Init("ko");
+        }
+
+        private static string Launch(MainForm form, bool cheats)
+        {
+            var m = typeof(MainForm).GetMethod("LaunchArguments", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            return (string)m.Invoke(null, new object[] { GameData.Modes[0], GameData.Modes[0].Maps.First(x => x.Id == "de_dust2"), cheats });
         }
 
         /// <summary>
@@ -44,8 +94,9 @@ namespace CS2PracticeHost
             Report.Is("맵 바꾸기 파일이 있나", File.Exists(CfgPath("cs2host_change")), true);
             Report.Is("기본 맵은 changelevel로",
                       File.ReadAllLines(CfgPath("cs2host_change")).Last(), "changelevel de_dust2 customgamemode=0");
+            Dump("cs2host_cheats");
 
-            Report.Is("F8은 끼었을 때 kill", File.ReadAllLines(CfgPath("cs2host_bind")).Contains("bind F8 \"sv_cheats 1; kill; sv_cheats 0\""), true);
+            Report.Is("F8은 끼었을 때 kill", File.ReadAllLines(CfgPath("cs2host_bind")).Contains("bind F8 \"sv_cheats 1; kill; exec cs2host_cheats\""), true);
 
             // 창작마당 맵을 골랐을 때 무엇이 써지는지는 MapChecks가 본다
         }
