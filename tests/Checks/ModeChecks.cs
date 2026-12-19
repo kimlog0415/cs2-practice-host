@@ -43,7 +43,9 @@ namespace CS2PracticeHost
             Report.Is("바인드 파일이 있나", File.Exists(CfgPath("cs2host_bind")), true);
             Report.Is("맵 바꾸기 파일이 있나", File.Exists(CfgPath("cs2host_change")), true);
             Report.Is("기본 맵은 changelevel로",
-                      File.ReadAllLines(CfgPath("cs2host_change")).Last(), "changelevel de_dust2");
+                      File.ReadAllLines(CfgPath("cs2host_change")).Last(), "changelevel de_dust2 customgamemode=0");
+
+            Report.Is("F8은 끼었을 때 kill", File.ReadAllLines(CfgPath("cs2host_bind")).Contains("bind F8 \"sv_cheats 1; kill; sv_cheats 0\""), true);
 
             // 창작마당 맵을 골랐을 때 무엇이 써지는지는 MapChecks가 본다
         }

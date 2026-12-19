@@ -17,6 +17,12 @@ namespace CS2PracticeHost
         public const string ChangeCfg = "cs2host_change";
         public const string BindCfg = "cs2host_bind";
 
+        /// <summary>끼었을 때 내 캐릭터를 죽이는 키. CS2 기본 바인드가 없는 자리다(F3~F7·F10은 기본으로 쓰인다).</summary>
+        public const string KillKey = "F8";
+
+        /// <summary>F8이 하는 일. 치트를 켜 둔 채로 두면 방에 온 친구들도 치트를 쓸 수 있어 같은 줄에서 끈다.</summary>
+        public const string KillCommand = "\"sv_cheats 1; kill; sv_cheats 0\"";
+
         /// <summary>F9가 쓰던 cfg. 키를 없애면서 안 쓰게 됐고, 남아 있으면 낡은 설정이 된다.</summary>
         private const string RetiredHostCfg = "cs2host_host";
 
@@ -44,6 +50,9 @@ namespace CS2PracticeHost
             {
                 "unbind F9",
                 "bind F10 \"exec " + ChangeCfg + "\"",
+                // 어딘가 끼었을 때 빠져나오기(2026-12-19 디렉터). CS2의 kill은 치트 명령이라 sv_cheats 0에선 무시된다
+                // (2026-12-19 실게임 확인) — 한 줄 안에서 켜고 죽고 바로 끈다. 데스매치·무기 경쟁은 바로, 나머지는 다음 라운드에 다시 나온다
+                "bind " + KillKey + " " + KillCommand,
             });
         }
 

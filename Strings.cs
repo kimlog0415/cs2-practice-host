@@ -205,13 +205,15 @@ namespace CS2PracticeHost
             return T(
                 (head ?? "저장됐어요!") + "  (" + mode + " / " + map + ")" + note + "\n\n" +
                 "▶ 버튼 : CS2 켜고 서버 열기 (항상 이걸로 켜세요)\n" +
-                "F10 : (맵 안에서) 맵·모드 바꾸기 — 친구들 그대로\n\n" +
+                "F10 : (맵 안에서) 맵·모드 바꾸기 — 친구들 그대로\n" +
+                "F8 : 어딘가 끼었을 때 내 캐릭터 죽이기 (다시 나와요)\n" +
                 "※ 봇 설정은 맵을 새로 열 때 반영돼요\n" +
                 "※ 방장이 메뉴로 나가면 서버가 닫혀요",
 
                 (head ?? "Saved!") + "  (" + mode + " / " + map + ")" + note + "\n\n" +
                 "▶ button : launch CS2 and open the server (always use this)\n" +
-                "F10 : change map/mode while in a map — friends stay in\n\n" +
+                "F10 : change map/mode while in a map — friends stay in\n" +
+                "F8 : stuck somewhere? kill yourself to respawn\n" +
                 "* Bot settings apply when a map loads\n" +
                 "* The server closes if the host returns to the menu");
         }

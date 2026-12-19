@@ -153,7 +153,7 @@ namespace CS2PracticeHost
 
             GameMap builtin = GameData.Modes.First(m => m.Key == "casual").Maps.First(m => m.Id == "de_dust2");
             Report.Is("기본 맵은 켤 때", builtin.LaunchArgument, "+map de_dust2");
-            Report.Is("기본 맵은 바꿀 때", builtin.ChangeCommand, "changelevel de_dust2");
+            Report.Is("기본 맵은 바꿀 때", builtin.ChangeCommand, "changelevel de_dust2 customgamemode=0");
         }
 
         /// <summary>기본 맵 뒤에 붙고, 골라 두면 다시 켰을 때 그 맵이 남고, F10 파일에도 들어가나.</summary>

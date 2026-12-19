@@ -47,6 +47,8 @@ namespace CS2PracticeHost
         /// `customgamemode=… nomapvalidation=true`)을 changelevel에 붙인다. 실기에서 갈린 것 —
         /// `map_workshop`은 서버를 새로 열어 친구가 튕기고, `nomapvalidation` 없이 주면
         /// 창작마당 맵 위에서는 `DISALLOWED WORKSHOP COMMANDS`, 기본 맵 위에서는 `invalid map name`.
+        /// 기본 맵에는 `customgamemode=0`을 붙인다 — 없으면 창작마당 맵에서 넘어오는 첫 번이 game_mode를 버리고
+        /// 캐주얼로 열린다(탈환·경쟁·데스매치 모두. 2026-12-19 실게임 확인, 0을 주면 애드온이 비워지며 모드가 산다).
         /// </summary>
         public string ChangeCommand
         {
@@ -54,7 +56,7 @@ namespace CS2PracticeHost
             {
                 return IsWorkshop
                     ? "changelevel " + WorkshopMapName + " customgamemode=" + WorkshopId + " nomapvalidation=true"
-                    : "changelevel " + Id;
+                    : "changelevel " + Id + " customgamemode=0";
             }
         }
 
