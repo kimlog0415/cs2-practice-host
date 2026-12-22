@@ -47,7 +47,14 @@ namespace CS2PracticeHost
                 Report.Is("켬이면 F8 뒤에도 켬", File.ReadAllLines(CfgPath("cs2host_cheats")).Last(), "sv_cheats 1");
                 Report.Has("켬이면 켤 때 +sv_cheats 1", Launch(form, true), "+sv_cheats 1 ");
                 Report.Has("켬은 저장된다", Fake.ReadSettings(), "\"cheats\":true");
-                Report.Has("켬이면 친구 안내", Peek.Field<System.Windows.Forms.Label>(form, "_status").Text, "bind F8 kill");
+                var status = Peek.Field<System.Windows.Forms.Label>(form, "_status");
+                Report.Has("켬이면 친구 안내", status.Text, "bind F8 kill");
+                Report.Has("켬이면 콘솔 켜는 법도", status.Text, "개발자 콘솔 사용");
+                // 안내가 길어졌다(12-22) — 안내 칸 안에 다 들어가는지. 칸 높이를 넘으면 아래가 잘린다
+                var room = status.ClientSize.Width - status.Padding.Horizontal;
+                var need = System.Windows.Forms.TextRenderer.MeasureText(status.Text, status.Font, new System.Drawing.Size(room, int.MaxValue),
+                    System.Windows.Forms.TextFormatFlags.WordBreak).Height + status.Padding.Vertical;
+                Report.Is("치트 안내가 칸 안에 들어간다 (" + need + " / " + status.ClientSize.Height + ")", need <= status.ClientSize.Height, true);
                 Report.Is("F8은 칸 값으로 되돌린다", File.ReadAllLines(CfgPath("cs2host_bind")).Contains("bind F8 \"sv_cheats 1; kill; exec cs2host_cheats\""), true);
 
                 Peek.Pick(form, "_mode", "탈환");
@@ -58,6 +65,21 @@ namespace CS2PracticeHost
 
             using (var form = new MainForm(Settings.Load()))
                 Report.Is("다시 켜면 켬 그대로", Peek.Combo(form, "_cheats"), "켬 (친구도 F8)");
+
+            // 영어 안내가 더 길다 — 영어로도 칸 안에 들어가는지
+            Fake.WriteSettings("{\"mode\":\"casual\",\"map\":\"de_dust2\",\"bots\":3," +
+                               "\"level\":\"1\",\"team\":\"any\",\"installDir\":null,\"lang\":\"en\"}");
+            Strings.Init("en");
+            using (var form = new MainForm(Settings.Load()))
+            {
+                Peek.Pick(form, "_cheats", "On (friends get F8 too)");
+                var status = Peek.Field<System.Windows.Forms.Label>(form, "_status");
+                Report.Has("영어 — 콘솔 켜는 법", status.Text, "Enable Developer Console");
+                var room = status.ClientSize.Width - status.Padding.Horizontal;
+                var need = System.Windows.Forms.TextRenderer.MeasureText(status.Text, status.Font, new System.Drawing.Size(room, int.MaxValue),
+                    System.Windows.Forms.TextFormatFlags.WordBreak).Height + status.Padding.Vertical;
+                Report.Is("영어 치트 안내가 칸 안에 들어간다 (" + need + " / " + status.ClientSize.Height + ")", need <= status.ClientSize.Height, true);
+            }
 
             Strings.Init("en");
             using (var form = new MainForm(Settings.Load()))

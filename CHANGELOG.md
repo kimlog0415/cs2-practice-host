@@ -1,5 +1,15 @@
 # 변경 내역 / Changelog
 
+## 1.4.14 (2026-12-22)
+
+- 「치트」를 켰을 때 친구 안내에 개발자 콘솔을 켜는 법이 함께 나옵니다.
+
+---
+
+- With "Cheats" on, the note for friends now also says how to turn on the developer console.
+
+---
+
 ## 1.4.13 (2026-12-19)
 
 - 어딘가 끼었을 때 F8을 누르면 내 캐릭터가 죽고 다시 나옵니다.

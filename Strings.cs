@@ -132,13 +132,17 @@ namespace CS2PracticeHost
         public static string CheatsOff { get { return T("끔", "Off"); } }
         public static string CheatsOn { get { return T("켬 (친구도 F8)", "On (friends get F8 too)"); } }
 
-        /// <summary>치트를 켰을 때 — 친구 쪽 F8은 친구가 한 번 걸어야 한다. 앱이 친구 PC에 키를 걸 수 없다.</summary>
+        /// <summary>
+        /// 치트를 켰을 때 — 친구 쪽 F8은 친구가 한 번 걸어야 한다. 앱이 친구 PC에 키를 걸 수 없고,
+        /// 참가 링크에 bind를 섞으면 CS2가 링크 명령을 통째로 버린다(+connect 하나일 때만 받는다, 2026-12-22 시험).
+        /// 친구는 개발자 콘솔이 꺼져 있는 일이 많아 콘솔 켜는 법부터 적는다(2026-12-21 실게임).
+        /// </summary>
         public static string CheatsNote
         {
             get
             {
-                return T("\n※ 치트 켬 — 친구는 콘솔(~)에 bind F8 kill 을 한 번 치면 끼었을 때 F8로 빠져나와요",
-                         "\n* Cheats on — friends type bind F8 kill in the console (~) once, then F8 gets them unstuck");
+                return T("\n※ 치트 켬 — 친구는 설정 → 게임 → 개발자 콘솔 사용을 「예」로 두고 콘솔(~)에 bind F8 kill 을 한 번 치면 F8로 빠져나와요",
+                         "\n* Cheats on — friends set Settings → Game → Enable Developer Console to Yes, type bind F8 kill in the console (~) once, then F8 gets them unstuck");
             }
         }
 
